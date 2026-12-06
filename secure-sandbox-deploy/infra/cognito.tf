@@ -99,3 +99,58 @@ resource "null_resource" "demo_permanent_password" {
 
   depends_on = [aws_cognito_user.demo]
 }
+
+resource "aws_cognito_user" "additional" {
+  for_each = toset(nonsensitive(keys(var.additional_cognito_users)))
+
+  user_pool_id = aws_cognito_user_pool.main.id
+  username     = each.value
+
+  attributes = {
+    email          = each.value
+    email_verified = "true"
+  }
+
+  message_action = "SUPPRESS"
+}
+
+resource "null_resource" "additional_permanent_password" {
+  for_each = toset(nonsensitive(keys(var.additional_cognito_users)))
+
+  triggers = {
+    user_id = each.value
+  }
+
+  provisioner "local-exec" {
+    command     = "aws cognito-idp admin-set-user-password --user-pool-id ${aws_cognito_user_pool.main.id} --username ${each.value} --password \"${var.additional_cognito_users[each.value]}\" --permanent ${var.aws_profile != "" ? "--profile ${var.aws_profile}" : ""}"
+    interpreter = ["PowerShell", "-Command"]
+  }
+
+  depends_on = [aws_cognito_user.additional]
+}
+
+resource "aws_cognito_user_group" "admin" {
+  user_pool_id = aws_cognito_user_pool.main.id
+  name         = "admin"
+  description  = "Can switch the default cloud fixture (aws vs enterprise)."
+}
+
+resource "aws_cognito_user_group" "viewer" {
+  user_pool_id = aws_cognito_user_pool.main.id
+  name         = "viewer"
+  description  = "Read-only dashboard, inventory, and findings."
+}
+
+resource "aws_cognito_user_in_group" "demo_admin" {
+  user_pool_id = aws_cognito_user_pool.main.id
+  group_name   = aws_cognito_user_group.admin.name
+  username     = aws_cognito_user.demo.username
+}
+
+resource "aws_cognito_user_in_group" "viewers" {
+  for_each = toset(var.cognito_viewer_usernames)
+
+  user_pool_id = aws_cognito_user_pool.main.id
+  group_name   = aws_cognito_user_group.viewer.name
+  username     = each.value
+}

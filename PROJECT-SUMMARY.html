@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>CSPM Trust Graph — Project Summary</title>
+  <style>
+    @page { margin: 18mm 16mm; }
+    body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 11pt; line-height: 1.45; color: #1a1a1a; max-width: 800px; margin: 0 auto; }
+    h1 { font-size: 20pt; margin: 0 0 6px; color: #0f2744; }
+    h2 { font-size: 13.5pt; margin: 22px 0 8px; color: #123a5c; border-bottom: 1.5px solid #c5d4e3; padding-bottom: 3px; }
+    h3 { font-size: 11.5pt; margin: 14px 0 6px; color: #1b4f72; }
+    p, li { margin: 6px 0; }
+    .sub { color: #445; font-size: 10.5pt; margin-bottom: 16px; }
+    .meta { background: #f4f7fb; border: 1px solid #d5e0ea; border-radius: 6px; padding: 10px 14px; margin: 12px 0 18px; }
+    .meta p { margin: 4px 0; }
+    table { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 10pt; }
+    th, td { border: 1px solid #c9d4de; padding: 5px 8px; text-align: left; vertical-align: top; }
+    th { background: #1b4f72; color: #fff; font-weight: 600; }
+    tr:nth-child(even) td { background: #f7fafc; }
+    pre { background: #f4f7fb; border: 1px solid #d5e0ea; padding: 10px 12px; font-size: 9pt; white-space: pre-wrap; }
+    .pitch { background: #eef5fb; border-left: 4px solid #1b4f72; padding: 10px 14px; margin: 12px 0; }
+    .footer { margin-top: 28px; font-size: 9pt; color: #666; }
+    strong { color: #0f2744; }
+  </style>
+</head>
+<body>
+  <h1>CSPM Trust Graph — Cloud Deploy Lab</h1>
+  <p class="sub">Team product summary · Netraom intern / academy demo</p>
+  <div class="meta">
+    <p><strong>Live site:</strong> https://d1ou7w43mro6xp.cloudfront.net/</p>
+    <p><strong>AWS:</strong> ASM sandbox account 838410855943 · region ap-south-2</p>
+    <p><strong>Code:</strong> https://github.com/Nandana123-123/deployment_guide</p>
+  </div>
+
+  <h2>1. What this product is</h2>
+  <p>This is a <strong>Cloud Security Posture Management (CSPM) demo</strong> — a small security portal. It is not the production Netraom Portal; it behaves like that kind of product for the lab.</p>
+  <p>Using <strong>synthetic (fake) cloud data only</strong>, it answers:</p>
+  <ol>
+    <li><strong>What do we have?</strong> Inventory — buckets, VMs, roles, APIs.</li>
+    <li><strong>What is wrong?</strong> Findings / misconfigurations — public storage, missing encryption, and similar issues.</li>
+    <li><strong>How could an attacker chain that?</strong> Toxic combinations and a toxic path (graph), for example internet → SSH host → writable bucket.</li>
+  </ol>
+  <p>Screens: <strong>Dashboard → Inventory → Findings</strong> (misconfigurations vs toxic combinations). Select an alert to inspect the <strong>attack path</strong>.</p>
+  <p>There is no real customer data. The lab forbids production accounts and real credentials.</p>
+
+  <h2>2. What we were asked to do</h2>
+  <p>The academy repo <strong>netraom-cloud-deploy-lab</strong> is a <strong>guide</strong>, not a finished website. The assignment was to take the local CSPM demo and run it in the sandbox cloud.</p>
+  <table>
+    <tr><th>Goal</th><th>Meaning</th></tr>
+    <tr><td>Demo in the cloud</td><td>Same product story, hosted in a sandbox AWS account</td></tr>
+    <tr><td>Browser can reach it</td><td>HTTPS URL</td></tr>
+    <tr><td>Show inventory, findings, toxic path</td><td>The product actually works</td></tr>
+    <tr><td>Private by default</td><td>No login / no token → no data</td></tr>
+    <tr><td>Cheap and destroyable</td><td>OpenTofu; teardown; tags</td></tr>
+    <tr><td>Security on purpose</td><td>IAM, encryption, auth, least privilege</td></tr>
+    <tr><td>Debug and cost</td><td>Runbook and cost awareness</td></tr>
+  </table>
+  <p><strong>Starting point (local):</strong> React UI + FastAPI + PostgreSQL + Neo4j, no login, load fixtures with POST /demo/load (including a large enterprise set). Detection rules and the toxic-combo engine run live on each load.</p>
+
+  <h2>3. What we built (architecture)</h2>
+  <p>A hosted, login-protected website in the ASM sandbox.</p>
+<pre>Browser
+   │  HTTPS
+   ▼
+CloudFront  ──► private S3 (React UI)
+   │
+   │  /api/*  + Cognito JWT
+   │  + origin-verify secret header
+   ▼
+API Gateway (JWT authorizer)
+   ▼
+Lambda (read snapshots; admin fixture switch)
+   ▼
+S3 data bucket (aws.json + enterprise.json)</pre>
+  <p><strong>Login:</strong> Cognito username and password → JWT → every /api call.</p>
+  <p><strong>Design choice:</strong> PostgreSQL and Neo4j are not run 24/7 in AWS (cost and sandbox rules). Inventory, findings, and paths are <strong>pre-computed</strong> into snapshot JSON, uploaded to S3, and served by Lambda. Same product story; cheaper hosting model.</p>
+  <table>
+    <tr><th>Stage</th><th>Local Docker</th><th>Cloud (this project)</th></tr>
+    <tr><td>Ingestion</td><td>POST /demo/load</td><td>Snapshot built at deploy time</td></tr>
+    <tr><td>Normalization</td><td>Postgres + Neo4j</td><td>Precomputed JSON in S3</td></tr>
+    <tr><td>Processing</td><td>Rules + combo engine on each load</td><td>Same engines, once when the snapshot is built</td></tr>
+    <tr><td>Read</td><td>FastAPI + live databases</td><td>Lambda reads snapshot; UI lists, filters, paths</td></tr>
+  </table>
+
+  <h2>4. Website logins</h2>
+  <table>
+    <tr><th>Username</th><th>Role</th><th>Can do</th></tr>
+    <tr><td>demo@nandana.sandbox</td><td>admin</td><td>See everything and switch which dataset is shown</td></tr>
+    <tr><td>mihika@mihika.sandbox</td><td>viewer</td><td>Dashboard, inventory, findings; cannot switch dataset (403)</td></tr>
+  </table>
+  <p>AWS Console / OpenTofu deploy uses SSO profile <strong>sandbox-asm</strong> (SandboxDeveloper). That is not the website password.</p>
+
+  <h2>5. Product features</h2>
+  <h3>From the original demo</h3>
+  <ul>
+    <li>Dashboard counts (assets, misconfigs, toxic combos)</li>
+    <li>Inventory list and filters (exposed vs private, type, cloud)</li>
+    <li>Findings: misconfigurations vs toxic combinations (T1, T2, T5, T6, …)</li>
+    <li>Attack path graph for a selected toxic combo</li>
+    <li>Synthetic-data notice</li>
+  </ul>
+  <h3>Added for cloud</h3>
+  <table>
+    <tr><th>Feature</th><th>What it does</th></tr>
+    <tr><td>Login / sign out</td><td>No JWT → UI blocked; API returns 401</td></tr>
+    <tr><td>Two datasets</td><td>AWS lab (8 assets, 9 findings) and Enterprise (~500 assets, ~480 findings)</td></tr>
+    <tr><td>Admin fixture switch</td><td>POST /api/admin/active-fixture</td></tr>
+    <tr><td>Viewer read-only</td><td>Same views; fixture switch returns 403</td></tr>
+    <tr><td>GET /api/me</td><td>Username, groups, role (admin / viewer)</td></tr>
+    <tr><td>GET /api/fixtures</td><td>List snapshots and which one is active</td></tr>
+  </table>
+  <p><strong>Still laptop-only:</strong> Learn / SQL / Cypher labs, Neo4j Browser, Adminer, live load of arbitrary fixtures like Docker.</p>
+
+  <h2>6. Security features</h2>
+  <h3>Identity and API</h3>
+  <table>
+    <tr><th>#</th><th>Feature</th><th>What it does</th></tr>
+    <tr><td>1</td><td>Cognito login</td><td>Users must sign in before seeing data</td></tr>
+    <tr><td>2</td><td>JWT on API Gateway</td><td>/api/* requires Bearer token → 401 without it</td></tr>
+    <tr><td>3</td><td>API bypass protection</td><td>CloudFront origin secret; raw API Gateway URL → 403</td></tr>
+    <tr><td>4</td><td>Automated tests</td><td>smoke.ps1 / test-all prove 401/403</td></tr>
+    <tr><td>5</td><td>Viewer vs admin</td><td>Cognito groups; only admin changes snapshot</td></tr>
+    <tr><td>6</td><td>Cognito hardening</td><td>Optional MFA, token revocation, short tokens, strong passwords, no public self-signup</td></tr>
+  </table>
+  <h3>Abuse, edge, cost</h3>
+  <table>
+    <tr><th>#</th><th>Feature</th><th>What it does</th></tr>
+    <tr><td>7</td><td>API Gateway throttling</td><td>Burst 25 / rate 50</td></tr>
+    <tr><td>8</td><td>Lambda limits</td><td>Timeout and memory bounded (enterprise snapshot is larger)</td></tr>
+    <tr><td>9</td><td>Optional concurrency cap</td><td>Limits parallel runs / bill spikes</td></tr>
+    <tr><td>10</td><td>Optional geo fence</td><td>CloudFront can restrict countries (e.g. India)</td></tr>
+    <tr><td>11</td><td>Optional WAF / GuardDuty</td><td>Extra cost; can stay off</td></tr>
+    <tr><td>12</td><td>Budget + alarms</td><td>Email at 50%/80%; Lambda errors and API 5xx</td></tr>
+  </table>
+  <h3>Storage and browser</h3>
+  <table>
+    <tr><th>#</th><th>Feature</th><th>What it does</th></tr>
+    <tr><td>13</td><td>Private UI + CloudFront OAC</td><td>Not a public S3 website</td></tr>
+    <tr><td>14</td><td>S3 ownership enforced</td><td>BucketOwnerEnforced on UI and data</td></tr>
+    <tr><td>15</td><td>TLS-only buckets</td><td>Deny non-HTTPS access</td></tr>
+    <tr><td>16</td><td>Encryption</td><td>SSE-S3; data bucket rejects unencrypted PutObject</td></tr>
+    <tr><td>17</td><td>Versioning + lifecycle</td><td>Old versions expire</td></tr>
+    <tr><td>18</td><td>Optional S3 access logs</td><td>Short retention</td></tr>
+    <tr><td>19</td><td>UI security headers</td><td>CSP, HSTS, XSS, Permissions-Policy</td></tr>
+    <tr><td>20</td><td>API response headers</td><td>no-store, X-Frame-Options DENY, nosniff</td></tr>
+    <tr><td>21</td><td>Single origin</td><td>UI and API on one CloudFront host — no wide-open CORS</td></tr>
+  </table>
+  <h3>IAM and process</h3>
+  <table>
+    <tr><th>#</th><th>Feature</th><th>What it does</th></tr>
+    <tr><td>22</td><td>SSO for humans</td><td>No IAM access keys for deploy</td></tr>
+    <tr><td>23</td><td>Narrow Lambda role</td><td>Read snapshots + logs; PutObject only on active_fixture.json</td></tr>
+    <tr><td>24</td><td>Permissions boundary + owner tag</td><td>Sandbox rules on the execution role</td></tr>
+    <tr><td>25</td><td>Synthetic data only</td><td>Fixtures / generated enterprise estate</td></tr>
+    <tr><td>26</td><td>One-command destroy</td><td>deploy.ps1 -Action down + tag verification</td></tr>
+  </table>
+  <p>Unauthenticated GET https://d1ou7w43mro6xp.cloudfront.net/api/assets returns <strong>401</strong>.</p>
+
+  <h2>7. Extra work after the first deploy</h2>
+  <table>
+    <tr><th>Item</th><th>Status</th></tr>
+    <tr><td>Second fixture (enterprise) in S3</td><td>Built and uploaded</td></tr>
+    <tr><td>Security smoke pack</td><td>Unauth 401 proven; JWT tests with env vars</td></tr>
+    <tr><td>Viewer / admin groups</td><td>Live: demo = admin, Mihika = viewer</td></tr>
+    <tr><td>Runbook + threat model</td><td>secure-sandbox-deploy/docs/</td></tr>
+    <tr><td>New APIs /me, /fixtures, /admin/active-fixture</td><td>On Lambda cspm-nand01-api</td></tr>
+  </table>
+  <p>Dashboard buttons for switching fixtures are in ui-overlay; they appear on the live site after a full UI rebuild (deploy.ps1 -Action up) using shared OpenTofu state.</p>
+
+  <h2>8. How to run and prove</h2>
+  <p><strong>Use the site:</strong> open the CloudFront URL → sign in → Inventory and Findings → toxic combinations → path graph.</p>
+  <p><strong>Security proof</strong> (passwords stay on your machine; never commit them):</p>
+<pre>cd secure-sandbox-deploy
+.\security-tests\smoke.ps1
+# optional: set CSPM_ADMIN_USER, CSPM_VIEWER_USER, and passwords in the session</pre>
+  <p>Expect: no token → 401; viewer POST fixture → 403; admin can switch data.</p>
+  <p><strong>Deploy / tear down</strong> (profile sandbox-asm):</p>
+<pre>.\deploy.ps1 -Action up
+.\deploy.ps1 -Action test-all
+.\deploy.ps1 -Action down</pre>
+
+  <h2>9. Pitch (one paragraph)</h2>
+  <div class="pitch">
+    We took Netraom’s local CSPM Trust Graph teaching demo and hosted it in the ASM sandbox as a login-protected HTTPS app. Users see inventory, misconfigurations, and toxic attack paths on synthetic data. The backend is Lambda plus S3 snapshots (small AWS lab and a ~500-asset enterprise set), not always-on databases. Cognito JWT, CloudFront, an origin-verify secret, hardened S3, throttling, and viewer-versus-admin keep the API private. Unauthenticated calls return 401. The stack is defined in OpenTofu and can be torn down in one command.
+  </div>
+
+  <h2>10. Folder map</h2>
+  <table>
+    <tr><th>Path</th><th>Role</th></tr>
+    <tr><td>secure-sandbox-deploy/infra/</td><td>OpenTofu (AWS)</td></tr>
+    <tr><td>secure-sandbox-deploy/lambda/api/</td><td>Cloud API</td></tr>
+    <tr><td>secure-sandbox-deploy/ui-overlay/</td><td>Login and dashboard overlay</td></tr>
+    <tr><td>secure-sandbox-deploy/security-tests/</td><td>Automated 401/403/RBAC proof</td></tr>
+    <tr><td>secure-sandbox-deploy/docs/</td><td>Runbook, threat model, feature notes</td></tr>
+    <tr><td>netraom-cspm-graph-demo/</td><td>Original UI, fixtures, rule engine</td></tr>
+    <tr><td>netraom-cloud-deploy-lab/</td><td>Lab brief and option menus</td></tr>
+  </table>
+
+  <p class="footer">CSPM Trust Graph Cloud Deploy Lab · Netraom · For internal academy / demo use · Synthetic data only</p>
+</body>
+</html>

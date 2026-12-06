@@ -14,8 +14,12 @@ import boto3
 LOG = logging.getLogger()
 LOG.setLevel(os.environ.get("LOG_LEVEL", "INFO"))
 
-_SNAPSHOT: dict[str, Any] | None = None
+_SNAPSHOTS: dict[str, dict[str, Any]] = {}
+_ACTIVE_DEFAULT: str | None = None
 _S3 = boto3.client("s3")
+ALLOWED_FIXTURES = frozenset({"aws", "enterprise"})
+ADMIN_GROUP = "admin"
+VIEWER_GROUP = "viewer"
 
 UUID_RE = re.compile(
     r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
@@ -25,15 +29,94 @@ FP_RE = re.compile(r"^[a-z0-9:\-]{8,128}$", re.I)
 SEVERITY_ORDER = {"critical": 0, "high": 1, "medium": 2, "low": 3, "info": 4}
 
 
-def _load_snapshot() -> dict[str, Any]:
-    global _SNAPSHOT  # noqa: PLW0603
-    if _SNAPSHOT is not None:
-        return _SNAPSHOT
+def _snapshot_key(fixture_id: str) -> str:
+    prefix = os.environ.get("SNAPSHOTS_PREFIX", "api/snapshots").rstrip("/")
+    return f"{prefix}/{fixture_id}.json"
+
+
+def _load_snapshot(fixture_id: str) -> dict[str, Any]:
+    if fixture_id not in ALLOWED_FIXTURES:
+        raise ValueError("invalid fixture")
+    if fixture_id in _SNAPSHOTS:
+        return _SNAPSHOTS[fixture_id]
     bucket = os.environ["DATA_BUCKET"]
-    key = os.environ.get("SNAPSHOT_S3_KEY", "api/snapshot.json")
-    obj = _S3.get_object(Bucket=bucket, Key=key)
-    _SNAPSHOT = json.loads(obj["Body"].read().decode("utf-8"))
-    return _SNAPSHOT
+    obj = _S3.get_object(Bucket=bucket, Key=_snapshot_key(fixture_id))
+    snap = json.loads(obj["Body"].read().decode("utf-8"))
+    _SNAPSHOTS[fixture_id] = snap
+    return snap
+
+
+def _read_active_default() -> str:
+    global _ACTIVE_DEFAULT  # noqa: PLW0603
+    if _ACTIVE_DEFAULT is not None:
+        return _ACTIVE_DEFAULT
+    bucket = os.environ["DATA_BUCKET"]
+    key = os.environ.get("ACTIVE_FIXTURE_KEY", "api/active_fixture.json")
+    try:
+        obj = _S3.get_object(Bucket=bucket, Key=key)
+        data = json.loads(obj["Body"].read().decode("utf-8"))
+        fid = str(data.get("fixture_id", "aws"))
+        _ACTIVE_DEFAULT = fid if fid in ALLOWED_FIXTURES else "aws"
+    except Exception:  # noqa: BLE001
+        _ACTIVE_DEFAULT = "aws"
+    return _ACTIVE_DEFAULT
+
+
+def _write_active_default(fixture_id: str) -> None:
+    global _ACTIVE_DEFAULT  # noqa: PLW0603
+    if fixture_id not in ALLOWED_FIXTURES:
+        raise ValueError("invalid fixture")
+    bucket = os.environ["DATA_BUCKET"]
+    key = os.environ.get("ACTIVE_FIXTURE_KEY", "api/active_fixture.json")
+    body = json.dumps({"fixture_id": fixture_id})
+    _S3.put_object(Bucket=bucket, Key=key, Body=body.encode("utf-8"), ServerSideEncryption="AES256")
+    _ACTIVE_DEFAULT = fixture_id
+    _SNAPSHOTS.clear()
+
+
+def _jwt_claims(event: dict[str, Any]) -> dict[str, Any]:
+    return (event.get("requestContext") or {}).get("authorizer", {}).get("jwt", {}).get("claims", {})
+
+
+def _groups(event: dict[str, Any]) -> set[str]:
+    raw = _jwt_claims(event).get("cognito:groups")
+    if raw is None:
+        return set()
+    if isinstance(raw, list):
+        return {str(g) for g in raw}
+    if isinstance(raw, str):
+        return {raw} if raw else set()
+    return set()
+
+
+def _is_admin(event: dict[str, Any]) -> bool:
+    groups = _groups(event)
+    if ADMIN_GROUP in groups:
+        return True
+    if VIEWER_GROUP in groups:
+        return False
+  # Users created before groups existed (demo owner) — treat as admin until assigned viewer.
+    return not groups
+
+
+def _resolve_fixture_id(event: dict[str, Any], qs: dict[str, list[str]]) -> str:
+    param = _str_param(qs, "fixture")
+    if param:
+        if param not in ALLOWED_FIXTURES:
+            raise ValueError("invalid fixture")
+        return param
+    return _read_active_default()
+
+
+def _body_json(event: dict[str, Any]) -> dict[str, Any]:
+    raw = event.get("body") or ""
+    if event.get("isBase64Encoded"):
+        import base64
+
+        raw = base64.b64decode(raw).decode("utf-8")
+    if not raw:
+        return {}
+    return json.loads(raw)
 
 
 def _response(status: int, body: Any, *, extra_headers: dict[str, str] | None = None) -> dict[str, Any]:
@@ -107,7 +190,7 @@ def _origin_verified(event: dict[str, Any]) -> bool:
 
 
 def _log_request(event: dict[str, Any], status: int) -> None:
-    claims = (event.get("requestContext") or {}).get("authorizer", {}).get("jwt", {}).get("claims", {})
+    claims = _jwt_claims(event)
     sub = claims.get("sub", "unknown")
     LOG.info(
         "request",
@@ -160,12 +243,72 @@ def handler(event: dict[str, Any], _context: Any) -> dict[str, Any]:
             _log_request(event, 403)
             return resp
 
-        snap = _load_snapshot()
         path = _path(event)
         qs = _qs(event)
 
+        if path == "/me":
+            claims = _jwt_claims(event)
+            groups = sorted(_groups(event))
+            role = "admin" if _is_admin(event) else "viewer"
+            resp = _response(
+                200,
+                {
+                    "username": claims.get("cognito:username") or claims.get("username"),
+                    "groups": groups,
+                    "role": role,
+                },
+            )
+            _log_request(event, 200)
+            return resp
+
+        if path == "/fixtures":
+            bucket = os.environ["DATA_BUCKET"]
+            try:
+                obj = _S3.get_object(Bucket=bucket, Key="api/manifest.json")
+                manifest = json.loads(obj["Body"].read().decode("utf-8"))
+            except Exception:  # noqa: BLE001
+                manifest = {"fixtures": [{"id": "aws"}], "default_fixture": "aws"}
+            manifest["active_fixture"] = _read_active_default()
+            resp = _response(200, manifest)
+            _log_request(event, 200)
+            return resp
+
+        if path == "/admin/active-fixture" and method == "POST":
+            if not _is_admin(event):
+                resp = _error(403, "admin required")
+                _log_request(event, 403)
+                return resp
+            payload = _body_json(event)
+            fid = str(payload.get("fixture_id", "")).strip()
+            if fid not in ALLOWED_FIXTURES:
+                return _error(400, "invalid fixture_id")
+            _write_active_default(fid)
+            snap = _load_snapshot(fid)
+            findings = snap.get("findings") or []
+            resp = _response(
+                200,
+                {
+                    "fixture_id": fid,
+                    "ok": True,
+                    "assets": len(snap.get("assets") or []),
+                    "misconfig_findings": sum(1 for f in findings if f.get("source") == "cspm"),
+                    "combo_findings": sum(1 for f in findings if f.get("source") == "toxic-combo"),
+                    "nodes": len(snap.get("graph_schema") or {}),
+                    "edges": 0,
+                },
+            )
+            _log_request(event, 200)
+            return resp
+
+        fixture_id = _resolve_fixture_id(event, qs)
+        snap = _load_snapshot(fixture_id)
+
         if path == "/health":
-            body = {"status": "ok", "data": os.environ.get("SYNTHETIC_NOTICE", "synthetic")}
+            body = {
+                "status": "ok",
+                "data": os.environ.get("SYNTHETIC_NOTICE", "synthetic"),
+                "fixture": fixture_id,
+            }
             resp = _response(200, body)
             _log_request(event, 200)
             return resp

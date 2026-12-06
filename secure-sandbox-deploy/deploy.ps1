@@ -1,5 +1,5 @@
 ﻿param(
-    [ValidateSet("up", "down", "test-auth", "test-api-bypass", "test-all", "security", "verify-tags", "snapshot", "outputs")]
+    [ValidateSet("up", "down", "test-auth", "test-api-bypass", "test-all", "security", "verify-tags", "snapshot", "outputs", "data-only")]
     [string]$Action = "up",
     [string]$DemoRoot = $(if (Test-Path "$PSScriptRoot\..\netraom-cspm-graph-demo") {
         "$PSScriptRoot\..\netraom-cspm-graph-demo"
@@ -21,7 +21,7 @@ function Get-TofuOutput([string]$Name) {
 }
 
 function Invoke-Snapshot {
-    python "$PSScriptRoot\scripts\generate_snapshot.py" --demo-root (Resolve-Path $DemoRoot).Path
+    & "$PSScriptRoot\scripts\build-all-snapshots.ps1" -DemoRoot (Resolve-Path $DemoRoot).Path
 }
 
 function Build-Ui {
@@ -33,6 +33,7 @@ function Build-Ui {
     New-Item -ItemType Directory -Force -Path "$buildDir\src\components" | Out-Null
     Copy-Item -Force "$PSScriptRoot\ui-overlay\src\components\LoginGate.tsx" "$buildDir\src\components\LoginGate.tsx"
     Copy-Item -Force "$PSScriptRoot\ui-overlay\src\lib\auth.ts" "$buildDir\src\lib\auth.ts"
+    Copy-Item -Force "$PSScriptRoot\ui-overlay\src\pages\DashboardPage.tsx" "$buildDir\src\pages\DashboardPage.tsx"
     python "$PSScriptRoot\scripts\patch_api.py" "$buildDir\src\lib\api.ts" "$buildDir\src\lib\api.ts"
 
     $pool = Get-TofuOutput "cognito_user_pool_id"
@@ -71,9 +72,13 @@ function Sync-Ui([string]$DistDir) {
 
 function Upload-Snapshot {
     $bucket = Get-TofuOutput "data_bucket"
-    $file = "$PSScriptRoot\lambda\api\data\snapshot.json"
-    if (-not (Test-Path $file)) { throw "Missing $file — run snapshot first." }
-    aws s3 cp $file "s3://$bucket/api/snapshot.json" --sse AES256
+    $dir = "$PSScriptRoot\lambda\api\data"
+    $snaps = Join-Path $dir "snapshots"
+    if (-not (Test-Path (Join-Path $snaps "aws.json"))) { throw "Missing snapshots — run snapshot first." }
+    aws s3 cp (Join-Path $snaps "aws.json") "s3://$bucket/api/snapshots/aws.json" --sse AES256
+    aws s3 cp (Join-Path $snaps "enterprise.json") "s3://$bucket/api/snapshots/enterprise.json" --sse AES256
+    aws s3 cp (Join-Path $dir "manifest.json") "s3://$bucket/api/manifest.json" --sse AES256
+    aws s3 cp (Join-Path $dir "active_fixture.json") "s3://$bucket/api/active_fixture.json" --sse AES256
 }
 
 switch ($Action) {
@@ -112,6 +117,7 @@ switch ($Action) {
         & $PSCommandPath -Action test-auth
         & $PSCommandPath -Action test-api-bypass
         & $PSCommandPath -Action security
+        & "$PSScriptRoot\security-tests\smoke.ps1"
         Write-Host ""
         Write-Host "=== Enabled features (tofu output security_features) ==="
         Push-Location $InfraDir
@@ -139,6 +145,11 @@ switch ($Action) {
     "verify-tags" {
         $owner = (Select-String -Path "$InfraDir\terraform.tfvars" -Pattern '^\s*owner\s*=\s*"(.+)"').Matches.Groups[1].Value
         aws resourcegroupstaggingapi get-resources --tag-filters Key=owner,Values=$owner
+    }
+    "data-only" {
+        Invoke-Snapshot
+        Upload-Snapshot
+        Write-Host "Uploaded aws + enterprise snapshots."
     }
     "down" {
         Push-Location $InfraDir

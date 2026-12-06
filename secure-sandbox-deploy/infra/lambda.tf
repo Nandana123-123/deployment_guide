@@ -45,6 +45,12 @@ resource "aws_iam_role_policy" "api_lambda" {
         ]
       },
       {
+        Sid    = "WriteActiveFixture"
+        Effect = "Allow"
+        Action = ["s3:PutObject"]
+        Resource = "${aws_s3_bucket.data.arn}/api/active_fixture.json"
+      },
+      {
         Sid    = "Logs"
         Effect = "Allow"
         Action = [
@@ -68,8 +74,8 @@ resource "aws_lambda_function" "api" {
   role          = aws_iam_role.api_lambda.arn
   handler       = "handler.handler"
   runtime       = "python3.12"
-  timeout       = 30
-  memory_size   = 512
+  timeout       = 60
+  memory_size   = 1024
 
   filename         = data.archive_file.api_zip.output_path
   source_code_hash = data.archive_file.api_zip.output_base64sha256
@@ -77,7 +83,8 @@ resource "aws_lambda_function" "api" {
   environment {
     variables = {
       DATA_BUCKET           = aws_s3_bucket.data.id
-      SNAPSHOT_S3_KEY       = "api/snapshot.json"
+      SNAPSHOTS_PREFIX      = "api/snapshots"
+      ACTIVE_FIXTURE_KEY    = "api/active_fixture.json"
       LOG_LEVEL             = "INFO"
       SYNTHETIC_NOTICE      = "synthetic-fixture-data-only"
       ORIGIN_VERIFY_SECRET  = random_password.origin_verify.result

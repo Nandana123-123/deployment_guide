@@ -34,6 +34,7 @@ export function LoginGate({ children }: Props) {
         <div className="border-b border-slate-800 bg-slate-950/80 px-4 py-2 text-xs text-slate-400 flex justify-between">
           <span>
             Signed in as <strong className="text-slate-200">{session.username}</strong> (synthetic sandbox data)
+            <span id="role-badge" className="ml-2 text-slate-500"></span>
           </span>
           <button
             type="button"

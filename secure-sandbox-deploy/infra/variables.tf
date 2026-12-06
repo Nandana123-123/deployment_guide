@@ -41,6 +41,19 @@ variable "demo_user_password" {
   description = "Initial Cognito password for the demo user (synthetic lab only)."
 }
 
+variable "additional_cognito_users" {
+  type        = map(string)
+  sensitive   = true
+  default     = {}
+  description = "Extra website logins: username => initial password (lab only). Example: teammate@alias.sandbox"
+}
+
+variable "cognito_viewer_usernames" {
+  type        = list(string)
+  default     = []
+  description = "Cognito usernames in the viewer group (cannot switch cloud fixtures)."
+}
+
 variable "budget_email" {
   type        = string
   description = "Email for billing budget notifications."

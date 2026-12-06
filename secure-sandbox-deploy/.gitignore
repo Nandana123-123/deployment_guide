@@ -8,3 +8,6 @@ node_modules/
 dist/
 __pycache__/
 *.pyc
+lambda/api/data/snapshots/
+lambda/api/data/manifest.json
+lambda/api/data/active_fixture.json

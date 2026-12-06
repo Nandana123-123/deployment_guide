@@ -76,9 +76,20 @@ def main() -> None:
         default=Path(__file__).resolve().parents[2] / ".." / ".." / "netraom-cspm-graph-demo",
     )
     parser.add_argument(
+        "--fixture-id",
+        default="aws",
+        help="Short id used in cloud (aws, enterprise, gcp, …).",
+    )
+    parser.add_argument(
         "--fixture",
         default="aws_toxic_ssh_bucket.json",
-        help="Normalized fixture filename under fixtures/normalized/",
+        help="Normalized fixture filename under fixtures/normalized/ (ignored when --fixture-key is set).",
+    )
+    parser.add_argument(
+        "--fixture-key",
+        choices=["", "enterprise"],
+        default="",
+        help="Generate fixture in-process (enterprise ≈500 assets).",
     )
     parser.add_argument(
         "--out",
@@ -99,8 +110,13 @@ def main() -> None:
     from netraom_graph_writer.backends.networkx_mem import NetworkXTrustGraph  # noqa: WPS433
     from netraom_graph_writer.combo.engine import evaluate_combos  # noqa: WPS433
 
-    fixture_path = demo_root / "fixtures" / "normalized" / args.fixture
-    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+    if args.fixture_key == "enterprise":
+        from app.fixture_gen import generate_enterprise_fixture  # noqa: WPS433
+
+        fixture = generate_enterprise_fixture(target_assets=500)
+    else:
+        fixture_path = demo_root / "fixtures" / "normalized" / args.fixture
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
     tenant_id = UUID(str(fixture["tenant_id"]))
     run_id = UUID(str(fixture.get("run_id", "44444444-4444-4444-8444-444444444444")))
 
@@ -140,7 +156,8 @@ def main() -> None:
     }
 
     snapshot = {
-        "fixture": args.fixture,
+        "fixture_id": args.fixture_id,
+        "fixture": args.fixture if not args.fixture_key else args.fixture_key,
         "synthetic": True,
         "assets": assets,
         "assets_facets": _assets_facets(assets),

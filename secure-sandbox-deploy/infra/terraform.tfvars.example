@@ -5,6 +5,11 @@ aws_profile                = "sandbox-sso"
 region                     = "ap-south-1"
 permissions_boundary_arn   = "arn:aws:iam::123456789012:policy/netraom/netraom-sandbox-boundary"
 demo_user_password         = "ChangeMe-Sandbox-Only-1!"
+# Optional teammates (same website / same Cognito pool):
+# additional_cognito_users = {
+#   "teammate@alias.sandbox" = "Teammate-Sandbox-Only-1!"
+# }
+# cognito_viewer_usernames = ["teammate@alias.sandbox"]
 budget_email               = "you@example.com"
 monthly_budget_usd         = 25
 enable_waf                  = false

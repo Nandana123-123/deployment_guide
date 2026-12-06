@@ -41,6 +41,21 @@ def main() -> None:
     text = re.sub(r"^const API =.*?^}\r?\n", HEADER, text, count=1, flags=re.MULTILINE | re.DOTALL)
     if "getAccessToken" not in text:
         raise SystemExit("patch failed: request block not replaced")
+    extra = '''
+export function loadDemo(fixture: DemoFixture) {
+  const id = fixture === "enterprise" ? "enterprise" : "aws";
+  return request<LoadResult>("/admin/active-fixture", {
+    method: "POST",
+    body: JSON.stringify({ fixture_id: id }),
+  });
+}
+'''
+    text = re.sub(
+        r"export function loadDemo\(fixture: DemoFixture\) \{[\s\S]*?\n\}",
+        extra.strip(),
+        text,
+        count=1,
+    )
     dst.write_text(text, encoding="utf-8")
 
 
