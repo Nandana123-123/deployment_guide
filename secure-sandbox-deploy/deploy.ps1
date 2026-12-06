@@ -50,17 +50,21 @@ function Build-Ui {
         $pkg = Get-Content package.json -Raw
         $pkg = $pkg -replace '"build":\s*"tsc -b && vite build"', '"build": "vite build"'
         Set-Content package.json $pkg -NoNewline
-        npm run build
+        npm run build 2>&1 | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "UI build failed (npm run build)." }
     } finally {
         Pop-Location
     }
-    return (Join-Path $buildDir "dist")
+    $dist = Join-Path $buildDir "dist"
+    if (-not (Test-Path $dist)) { throw "UI build did not produce $dist" }
+    return $dist
 }
 
 function Sync-Ui([string]$DistDir) {
+    if (-not (Test-Path $DistDir)) { throw "UI dist path missing: $DistDir" }
     $bucket = Get-TofuOutput "ui_bucket"
     aws s3 sync $DistDir "s3://$bucket/" --delete
+    if ($LASTEXITCODE -ne 0) { throw "aws s3 sync failed for UI bucket." }
     $cfId = Get-TofuOutput "cloudfront_distribution_id"
     aws cloudfront create-invalidation --distribution-id $cfId --paths "/*" | Out-Null
 }
