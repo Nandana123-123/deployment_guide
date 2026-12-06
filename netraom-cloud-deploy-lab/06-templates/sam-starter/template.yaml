@@ -1,0 +1,35 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: cloud-deploy-lab hello function (skeleton, not a solution)
+
+Parameters:
+  Owner:
+    Type: String
+  AccountId:
+    Type: String
+    Description: Your sandbox account id (used to build the boundary ARN)
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 10
+    MemorySize: 128
+    Tags:
+      owner: !Ref Owner
+
+Resources:
+  HelloFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: app.handler
+      CodeUri: src/
+      # Roles created in the sandbox must carry the sandbox boundary and an owner tag.
+      PermissionsBoundary: !Sub arn:aws:iam::${AccountId}:policy/netraom/netraom-sandbox-boundary
+      Tags:
+        owner: !Ref Owner
+
+  HelloLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${HelloFunction}
+      RetentionInDays: 7

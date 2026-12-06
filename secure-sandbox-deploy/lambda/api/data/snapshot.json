@@ -1,0 +1,345 @@
+{
+  "fixture": "aws_toxic_ssh_bucket.json",
+  "synthetic": true,
+  "assets": [
+    {
+      "asset_id": "a4fc5ca5-5ab2-5b60-bdcb-02493615cf49",
+      "canonical_key": "arn:aws:s3:::customer-uploads",
+      "graph_node_id": "arn:aws:s3:::customer-uploads",
+      "display_name": "customer-uploads",
+      "cloud": "aws",
+      "resource_type": "s3_bucket",
+      "region": "ap-south-1",
+      "is_internet_exposed": true,
+      "props": {
+        "anonymous_access": "read"
+      }
+    },
+    {
+      "asset_id": "c847a84d-38c0-54df-9f7d-994260f540c8",
+      "canonical_key": "arn:aws:s3:::archive-internal",
+      "graph_node_id": "arn:aws:s3:::archive-internal",
+      "display_name": "archive-internal",
+      "cloud": "aws",
+      "resource_type": "s3_bucket",
+      "region": "ap-south-1",
+      "is_internet_exposed": false
+    },
+    {
+      "asset_id": "b2c457bc-cc11-5f18-8008-667865d432ce",
+      "canonical_key": "arn:aws:s3:::public-read-only-bucket",
+      "graph_node_id": "arn:aws:s3:::public-read-only-bucket",
+      "display_name": "public-read-only-bucket",
+      "cloud": "aws",
+      "resource_type": "s3_bucket",
+      "region": "ap-south-1",
+      "is_internet_exposed": true
+    },
+    {
+      "asset_id": "3a3794cd-9062-5110-a7f1-94fbd58bb29f",
+      "canonical_key": "arn:aws:ec2:ap-south-1:123456789012:instance/upload-bastion",
+      "graph_node_id": "arn:aws:ec2:ap-south-1:123456789012:instance/upload-bastion",
+      "display_name": "upload-bastion",
+      "cloud": "aws",
+      "resource_type": "ec2_instance",
+      "region": "ap-south-1",
+      "is_internet_exposed": true
+    },
+    {
+      "asset_id": "1e62c619-6f40-5acd-b265-75f45a9564b2",
+      "canonical_key": "arn:aws:ec2:ap-south-1:123456789012:instance/internal-worker",
+      "graph_node_id": "arn:aws:ec2:ap-south-1:123456789012:instance/internal-worker",
+      "display_name": "internal-worker",
+      "cloud": "aws",
+      "resource_type": "ec2_instance",
+      "region": "ap-south-1",
+      "is_internet_exposed": false
+    },
+    {
+      "asset_id": "eb8593cc-3b35-5a09-8aef-f5a585e578ac",
+      "canonical_key": "arn:aws:ec2:ap-south-1:123456789012:instance/private-admin-host",
+      "graph_node_id": "arn:aws:ec2:ap-south-1:123456789012:instance/private-admin-host",
+      "display_name": "private-admin-host",
+      "cloud": "aws",
+      "resource_type": "ec2_instance",
+      "region": "ap-south-1",
+      "is_internet_exposed": false
+    },
+    {
+      "asset_id": "1395cc31-3504-53a7-b5af-a610dc10ff79",
+      "canonical_key": "arn:aws:iam::123456789012:role/upload-writer",
+      "graph_node_id": "arn:aws:iam::123456789012:role/upload-writer",
+      "display_name": "upload-writer",
+      "cloud": "aws",
+      "resource_type": "iam_role",
+      "region": "global"
+    },
+    {
+      "asset_id": "d507f162-178a-5461-b0d9-cfb722cdf2e3",
+      "canonical_key": "arn:aws:iam::123456789012:role/platform-admin",
+      "graph_node_id": "arn:aws:iam::123456789012:role/platform-admin",
+      "display_name": "platform-admin",
+      "cloud": "aws",
+      "resource_type": "iam_role",
+      "region": "global"
+    }
+  ],
+  "assets_facets": {
+    "total": 8,
+    "internet_exposed": 3,
+    "by_cloud": {
+      "aws": 8
+    },
+    "by_resource_type": {
+      "s3_bucket": 3,
+      "ec2_instance": 3,
+      "iam_role": 2
+    },
+    "by_category": {},
+    "categories": []
+  },
+  "findings": [
+    {
+      "fingerprint": "cspm:a131c47e9dec5e2402ea69bd",
+      "source": "cspm",
+      "rule_id": "aws_s3_public_read",
+      "title": "Object storage allows anonymous or public read",
+      "description": "Storage `customer-uploads` is publicly readable.",
+      "severity": "high",
+      "canonical_key": "arn:aws:s3:::customer-uploads",
+      "trust_graph_node_ids": [
+        "arn:aws:s3:::customer-uploads"
+      ],
+      "path_edges": [],
+      "related_assets": []
+    },
+    {
+      "fingerprint": "cspm:aa36ee4406d517a73b878471",
+      "source": "cspm",
+      "rule_id": "storage_public_unencrypted",
+      "title": "Public storage without encryption",
+      "description": "Storage `customer-uploads` is public and not encrypted.",
+      "severity": "high",
+      "canonical_key": "arn:aws:s3:::customer-uploads",
+      "trust_graph_node_ids": [
+        "arn:aws:s3:::customer-uploads"
+      ],
+      "path_edges": [],
+      "related_assets": []
+    },
+    {
+      "fingerprint": "cspm:2155958ecf25bdc74a657e6d",
+      "source": "cspm",
+      "rule_id": "aws_s3_public_read",
+      "title": "Object storage allows anonymous or public read",
+      "description": "Storage `public-read-only-bucket` is publicly readable.",
+      "severity": "high",
+      "canonical_key": "arn:aws:s3:::public-read-only-bucket",
+      "trust_graph_node_ids": [
+        "arn:aws:s3:::public-read-only-bucket"
+      ],
+      "path_edges": [],
+      "related_assets": []
+    },
+    {
+      "fingerprint": "cspm:dfa7929ec5b8f325ad479b6d",
+      "source": "cspm",
+      "rule_id": "aws_sg_world_ssh",
+      "title": "Security control allows SSH from the internet",
+      "description": "`arn:aws:ec2:ap-south-1:123456789012:security-group/sg-upload-ssh` allows ingress on port 22 from the internet.",
+      "severity": "critical",
+      "canonical_key": "arn:aws:ec2:ap-south-1:123456789012:security-group/sg-upload-ssh",
+      "trust_graph_node_ids": [
+        "arn:aws:ec2:ap-south-1:123456789012:security-group/sg-upload-ssh",
+        "net:0.0.0.0/0"
+      ],
+      "path_edges": [],
+      "related_assets": []
+    },
+    {
+      "fingerprint": "toxic-combo:1b3b64f309ff01da009d2300",
+      "source": "toxic-combo",
+      "rule_id": "T1_public_writable_storage",
+      "title": "Public storage writable by privileged identity",
+      "description": "Resource `arn:aws:s3:::customer-uploads` is public and reachable for write by arn:aws:iam::123456789012:role/upload-writer.",
+      "severity": "critical",
+      "canonical_key": null,
+      "trust_graph_node_ids": [
+        "arn:aws:iam::123456789012:role/upload-writer",
+        "arn:aws:s3:::customer-uploads"
+      ],
+      "path_edges": [],
+      "related_assets": []
+    },
+    {
+      "fingerprint": "toxic-combo:93f851cd544d1d817e86f458",
+      "source": "toxic-combo",
+      "rule_id": "T2_internet_ssh_admin_path",
+      "title": "Internet SSH path to role with public writable storage",
+      "description": "Security group `arn:aws:ec2:ap-south-1:123456789012:security-group/sg-upload-ssh` allows SSH from the internet to `arn:aws:ec2:ap-south-1:123456789012:instance/upload-bastion`, which attaches to arn:aws:iam::123456789012:role/upload-writer with write access to arn:aws:s3:::customer-uploads.",
+      "severity": "critical",
+      "canonical_key": null,
+      "trust_graph_node_ids": [
+        "arn:aws:ec2:ap-south-1:123456789012:instance/upload-bastion",
+        "arn:aws:ec2:ap-south-1:123456789012:security-group/sg-upload-ssh",
+        "arn:aws:iam::123456789012:role/upload-writer",
+        "arn:aws:s3:::customer-uploads",
+        "net:0.0.0.0/0"
+      ],
+      "path_edges": [],
+      "related_assets": []
+    },
+    {
+      "fingerprint": "toxic-combo:805885ab676191b81fefb7b0",
+      "source": "toxic-combo",
+      "rule_id": "T5_public_compute_to_critical_data",
+      "title": "Internet-reachable compute can access critical data",
+      "description": "Compute `arn:aws:ec2:ap-south-1:123456789012:instance/upload-bastion` is internet-reachable and roles arn:aws:iam::123456789012:role/upload-writer can reach critical data arn:aws:s3:::customer-uploads.",
+      "severity": "critical",
+      "canonical_key": null,
+      "trust_graph_node_ids": [
+        "arn:aws:ec2:ap-south-1:123456789012:instance/upload-bastion",
+        "arn:aws:iam::123456789012:role/upload-writer",
+        "arn:aws:s3:::customer-uploads"
+      ],
+      "path_edges": [],
+      "related_assets": []
+    },
+    {
+      "fingerprint": "toxic-combo:0b039d4642520b2a67e7341a",
+      "source": "toxic-combo",
+      "rule_id": "T6_public_unencrypted_storage",
+      "title": "Public storage without encryption",
+      "description": "Resource `arn:aws:s3:::customer-uploads` is public and not encrypted.",
+      "severity": "high",
+      "canonical_key": null,
+      "trust_graph_node_ids": [
+        "arn:aws:s3:::customer-uploads"
+      ],
+      "path_edges": [],
+      "related_assets": []
+    },
+    {
+      "fingerprint": "toxic-combo:a7f5cd44dfa11480679f9041",
+      "source": "toxic-combo",
+      "rule_id": "T6_public_unencrypted_storage",
+      "title": "Public storage without encryption",
+      "description": "Resource `arn:aws:ec2:ap-south-1:123456789012:instance/upload-bastion` is public and not encrypted.",
+      "severity": "high",
+      "canonical_key": null,
+      "trust_graph_node_ids": [
+        "arn:aws:ec2:ap-south-1:123456789012:instance/upload-bastion"
+      ],
+      "path_edges": [],
+      "related_assets": []
+    }
+  ],
+  "finding_paths": {
+    "toxic-combo:1b3b64f309ff01da009d2300": {
+      "fingerprint": "toxic-combo:1b3b64f309ff01da009d2300",
+      "nodes": [
+        {
+          "node_id": "arn:aws:iam::123456789012:role/upload-writer",
+          "label": "role/upload-writer"
+        },
+        {
+          "node_id": "arn:aws:s3:::customer-uploads",
+          "label": "customer-uploads"
+        }
+      ],
+      "edges": [],
+      "path_edges": [],
+      "related_assets": []
+    },
+    "toxic-combo:93f851cd544d1d817e86f458": {
+      "fingerprint": "toxic-combo:93f851cd544d1d817e86f458",
+      "nodes": [
+        {
+          "node_id": "arn:aws:ec2:ap-south-1:123456789012:instance/upload-bastion",
+          "label": "instance/upload-bastion"
+        },
+        {
+          "node_id": "arn:aws:ec2:ap-south-1:123456789012:security-group/sg-upload-ssh",
+          "label": "security-group/sg-upload-ssh"
+        },
+        {
+          "node_id": "arn:aws:iam::123456789012:role/upload-writer",
+          "label": "role/upload-writer"
+        },
+        {
+          "node_id": "arn:aws:s3:::customer-uploads",
+          "label": "customer-uploads"
+        },
+        {
+          "node_id": "net:0.0.0.0/0",
+          "label": "0.0.0.0/0"
+        }
+      ],
+      "edges": [],
+      "path_edges": [],
+      "related_assets": []
+    },
+    "toxic-combo:805885ab676191b81fefb7b0": {
+      "fingerprint": "toxic-combo:805885ab676191b81fefb7b0",
+      "nodes": [
+        {
+          "node_id": "arn:aws:ec2:ap-south-1:123456789012:instance/upload-bastion",
+          "label": "instance/upload-bastion"
+        },
+        {
+          "node_id": "arn:aws:iam::123456789012:role/upload-writer",
+          "label": "role/upload-writer"
+        },
+        {
+          "node_id": "arn:aws:s3:::customer-uploads",
+          "label": "customer-uploads"
+        }
+      ],
+      "edges": [],
+      "path_edges": [],
+      "related_assets": []
+    },
+    "toxic-combo:0b039d4642520b2a67e7341a": {
+      "fingerprint": "toxic-combo:0b039d4642520b2a67e7341a",
+      "nodes": [
+        {
+          "node_id": "arn:aws:s3:::customer-uploads",
+          "label": "customer-uploads"
+        }
+      ],
+      "edges": [],
+      "path_edges": [],
+      "related_assets": []
+    },
+    "toxic-combo:a7f5cd44dfa11480679f9041": {
+      "fingerprint": "toxic-combo:a7f5cd44dfa11480679f9041",
+      "nodes": [
+        {
+          "node_id": "arn:aws:ec2:ap-south-1:123456789012:instance/upload-bastion",
+          "label": "instance/upload-bastion"
+        }
+      ],
+      "edges": [],
+      "path_edges": [],
+      "related_assets": []
+    }
+  },
+  "normalized_by_asset": {},
+  "graph_schema": {
+    "node_kinds": [
+      "account",
+      "identity",
+      "resource",
+      "network",
+      "external"
+    ],
+    "edge_kinds": [
+      "owns",
+      "exposes",
+      "can_read",
+      "can_write",
+      "can_admin",
+      "allows_ingress"
+    ]
+  }
+}

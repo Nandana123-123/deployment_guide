@@ -1,0 +1,90 @@
+data "archive_file" "api_zip" {
+  type        = "zip"
+  source_dir  = "${path.module}/../lambda/api"
+  output_path = "${path.module}/../lambda/api.zip"
+}
+
+resource "aws_iam_role" "api_lambda" {
+  name = "${local.prefix}-api-lambda"
+
+  permissions_boundary = var.permissions_boundary_arn
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "lambda.amazonaws.com"
+      }
+      Action = "sts:AssumeRole"
+    }]
+  })
+
+  tags = {
+    owner = var.owner
+  }
+}
+
+resource "aws_iam_role_policy" "api_lambda" {
+  name = "${local.prefix}-api-data-read"
+  role = aws_iam_role.api_lambda.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "ReadSnapshot"
+        Effect = "Allow"
+        Action = [
+          "s3:GetObject",
+          "s3:ListBucket",
+        ]
+        Resource = [
+          aws_s3_bucket.data.arn,
+          "${aws_s3_bucket.data.arn}/api/*",
+        ]
+      },
+      {
+        Sid    = "Logs"
+        Effect = "Allow"
+        Action = [
+          "logs:CreateLogGroup",
+          "logs:CreateLogStream",
+          "logs:PutLogEvents",
+        ]
+        Resource = "arn:aws:logs:${var.region}:${var.account_id}:log-group:/aws/lambda/${local.prefix}-api:*"
+      },
+    ]
+  })
+}
+
+resource "aws_cloudwatch_log_group" "api_lambda" {
+  name              = "/aws/lambda/${local.prefix}-api"
+  retention_in_days = var.log_retention_days
+}
+
+resource "aws_lambda_function" "api" {
+  function_name = "${local.prefix}-api"
+  role          = aws_iam_role.api_lambda.arn
+  handler       = "handler.handler"
+  runtime       = "python3.12"
+  timeout       = 30
+  memory_size   = 512
+
+  filename         = data.archive_file.api_zip.output_path
+  source_code_hash = data.archive_file.api_zip.output_base64sha256
+
+  environment {
+    variables = {
+      DATA_BUCKET           = aws_s3_bucket.data.id
+      SNAPSHOT_S3_KEY       = "api/snapshot.json"
+      LOG_LEVEL             = "INFO"
+      SYNTHETIC_NOTICE      = "synthetic-fixture-data-only"
+      ORIGIN_VERIFY_SECRET  = random_password.origin_verify.result
+    }
+  }
+
+  reserved_concurrent_executions = var.lambda_reserved_concurrency > 0 ? var.lambda_reserved_concurrency : null
+
+  depends_on = [aws_cloudwatch_log_group.api_lambda]
+}

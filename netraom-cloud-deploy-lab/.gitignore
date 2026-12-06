@@ -1,0 +1,6 @@
+.terraform/
+*.tfstate*
+*.tfvars
+.aws-sam/
+__pycache__/
+.DS_Store

@@ -1,0 +1,26 @@
+# Secrets and local config
+**/terraform.tfvars
+.env
+.env.*
+*.pem
+*.key
+
+# OpenTofu / Terraform
+**/.terraform/
+**/*.tfstate
+**/*.tfstate.*
+**/.terraform.lock.hcl.bak
+
+# Builds and dependencies
+**/.build/
+**/node_modules/
+**/dist/
+**/__pycache__/
+**/*.pyc
+**/lambda/api.zip
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

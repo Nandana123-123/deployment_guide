@@ -1,0 +1,10 @@
+infra/.terraform/
+infra/*.tfstate
+infra/*.tfstate.*
+infra/terraform.tfvars
+infra/../lambda/api.zip
+.build/
+node_modules/
+dist/
+__pycache__/
+*.pyc
