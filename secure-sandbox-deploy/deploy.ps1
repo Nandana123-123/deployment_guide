@@ -1,7 +1,11 @@
 ﻿param(
     [ValidateSet("up", "down", "test-auth", "test-api-bypass", "test-all", "security", "verify-tags", "snapshot", "outputs")]
     [string]$Action = "up",
-    [string]$DemoRoot = "$PSScriptRoot\..\netraom-cspm-graph-demo",
+    [string]$DemoRoot = $(if (Test-Path "$PSScriptRoot\..\netraom-cspm-graph-demo") {
+        "$PSScriptRoot\..\netraom-cspm-graph-demo"
+    } else {
+        "$PSScriptRoot\..\..\..\netraom-cspm-graph-demo"
+    }),
     [string]$InfraDir = "$PSScriptRoot\infra"
 )
 
