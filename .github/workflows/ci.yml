@@ -13,8 +13,23 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install test deps
-        run: pip install pytest boto3
+      - name: Install test deps and demo backend
+        run: |
+          pip install pytest boto3
+          pip install "./netraom-cspm-graph-demo/backend"
+      - name: Build cloud snapshots for tests
+        run: |
+          mkdir -p secure-sandbox-deploy/lambda/api/data/snapshots
+          python secure-sandbox-deploy/scripts/generate_snapshot.py \
+            --demo-root netraom-cspm-graph-demo \
+            --fixture-id aws \
+            --fixture aws_toxic_ssh_bucket.json \
+            --out secure-sandbox-deploy/lambda/api/data/snapshots/aws.json
+          python secure-sandbox-deploy/scripts/generate_snapshot.py \
+            --demo-root netraom-cspm-graph-demo \
+            --fixture-id enterprise \
+            --fixture-key enterprise \
+            --out secure-sandbox-deploy/lambda/api/data/snapshots/enterprise.json
       - name: Run Lambda unit tests
         working-directory: secure-sandbox-deploy/tests
         env:
