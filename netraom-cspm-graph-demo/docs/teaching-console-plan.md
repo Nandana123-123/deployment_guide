@@ -14,7 +14,7 @@
 | Run **SQL** safely (SELECT only) | Adminer + optional SQL lab in demo UI |
 | See **nodes, edges, properties** | Neo4j Browser + in-app graph schema panel |
 | Run **bounded graph queries** (paths, toxic combos) | Cypher playground with templates |
-| Connect UI screens to stores | “How this page is loaded” explainer on Dashboard / Inventory / Findings |
+| Connect UI screens to stores | “How this page is loaded” explainer on Dashboard, Inventory, Findings, Trust Graph, Security Posture |
 
 ---
 

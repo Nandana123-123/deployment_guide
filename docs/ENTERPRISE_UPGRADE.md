@@ -1,5 +1,7 @@
 # Enterprise upgrade — implementation map
 
+**Presentation / demo script:** [secure-sandbox-deploy/docs/FEATURES-ADDED.md](../secure-sandbox-deploy/docs/FEATURES-ADDED.md)
+
 This document maps your **Complete Feature Requirements** to what exists in the repo after the incremental upgrade (no greenfield rewrite).
 
 ## Implemented in UI (API-backed)

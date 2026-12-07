@@ -49,19 +49,23 @@ Data is **synthetic only** — suitable for labs and demos, not live customer sc
 | **Secret scanning** | `scan_secrets.py` in `deploy.ps1 -Action security`. |
 | **Dependency audits** | `npm audit` + `pip-audit` in security deploy step. |
 
-### Application & UI
+### Application & UI (enterprise upgrade — Dec 2026)
+
+Full **demo feature list:** [secure-sandbox-deploy/docs/FEATURES-ADDED.md](secure-sandbox-deploy/docs/FEATURES-ADDED.md)
 
 | Feature | Description |
 |---------|-------------|
-| **Dashboard stat cards** | Assets / misconfigs / toxic combos update immediately after lab switch (React Query cache). |
-| **Security dashboard** | KPIs, charts (Recharts), posture score, controls panel, your activity, admin event log. |
-| **Findings attack-path graph** | Multi-node neighborhood graph + path layout (not a single orphan node). |
-| **Findings risk bar** | Severity distribution from live finding facets. |
-| **Dashboard security banner** | Posture grade + link to Security page. |
-| **Learn Cypher (cloud)** | All teaching templates (B1–B4, M1–M8, A1–A6) run on in-memory snapshot graph. |
-| **Learn SQL (cloud)** | SELECT-only SQLite over snapshot for safe teaching queries. |
-| **Idle session warning** | Prompt to extend session before auto sign-out (cloud overlay). |
-| **Responsive navigation** | Mobile-friendly sidebar and footer. |
+| **12-area navigation** | Dashboard, inventory, trust graph, findings, attack paths, risk, security posture, learn/SQL/graph labs, audit, settings, profile. |
+| **Dashboard** | 10 KPI cards, Recharts row, weekly digest, what-changed, recent activity; admin fixture switch + step-up. |
+| **Trust Graph page** | Dedicated explorer: zoom, pan, search, neighborhood API, legends. |
+| **Attack Path Analysis** | Toxic-combo selection, path graph, remediation copy. |
+| **Risk Analytics** | Facet-driven charts and drill-downs. |
+| **Security Posture** | Score ring, controls, what-if (`/security/simulate`), time machine, heartbeat, blast radius. |
+| **Inventory** | Drawer detail, CSV export, link to trust graph. |
+| **Audit Logs** | DynamoDB events (admin full log). |
+| **UX** | Navy/cyan theme, dark/light, command palette, explain mode, presenter mode, error boundary on cloud build. |
+| **Learn (cloud)** | Snapshot-backed SQL (SELECT-only) and graph templates. |
+| **Idle session warning** | Extend session before auto sign-out (cloud overlay). |
 
 ### Bug fixes included
 
@@ -71,6 +75,7 @@ Data is **synthetic only** — suitable for labs and demos, not live customer sc
 | Merge conflicts in `handler.py` | Resolved; learn routes and graph neighborhood restored. |
 | Admin group `[admin]` parsing | Robust `cognito:groups` parsing in Lambda. |
 | Lambda self-reference in Terraform | `LAMBDA_FUNCTION_NAME` uses `${local.prefix}-api`. |
+| Blank screen after Cognito login | `WeeklyDigestCard` rendered before query data existed; loading guard + `AppErrorBoundary`. |
 
 ---
 
@@ -83,8 +88,10 @@ deployment_guide-main/
 ├── netraom-cloud-deploy-lab/    # Lab curriculum (optional reading)
 ├── FUTURE.md                    # This file
 ├── PROJECT_DOCUMENTATION.md     # Full project docs
+├── docs/ENTERPRISE_UPGRADE.md   # Requirements ↔ implementation map
 └── secure-sandbox-deploy/docs/
-    ├── SECURITY-COMPLIANCE.md   # Wiki-style checklist mapping
+    ├── FEATURES-ADDED.md        # Demo presentation feature guide
+    ├── SECURITY-COMPLIANCE.md
     └── SECURITY-FEATURES-GUIDE.md
 ```
 
@@ -128,7 +135,7 @@ Amazon CloudFront  ──► S3 (React UI, private)
 3. **Cognito sign-in** — browser calls Cognito `InitiateAuth` directly (HTTPS).  
 4. **CSRF token** — `GET /api/security/csrf` with Bearer JWT; stored in `sessionStorage`.  
 5. **Audit sign-in** — `POST /api/security/session-established` (with CSRF header).  
-6. **App loads** — Dashboard, Inventory, Findings, Security, Learn (Learn works on cloud with snapshot-backed APIs).
+6. **App loads** — Full enterprise shell (dashboard KPIs/charts, trust graph, attack paths, risk, security posture, inventory, findings, audit, learn labs on snapshots).
 
 **Every API request**
 

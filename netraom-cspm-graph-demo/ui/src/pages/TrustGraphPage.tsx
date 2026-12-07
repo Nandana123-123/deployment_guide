@@ -80,14 +80,14 @@ export function TrustGraphPage() {
         </button>
       </div>
 
-      <motionLegend>
+      <div className="flex flex-wrap gap-4">
         {LEGEND.map((l) => (
           <span key={l.label} className="flex items-center gap-1 text-xs text-[var(--muted)]">
             <span className="inline-block h-2 w-2 rounded-full" style={{ background: l.color }} />
             {l.label}
           </span>
         ))}
-      </motionLegend>
+      </div>
 
       {hood.isLoading ? (
         <CardSkeleton />
@@ -110,23 +110,15 @@ export function TrustGraphPage() {
       )}
 
       {selected ? (
-        <motionPanel className="rounded-xl border border-cyan-500/30 bg-[var(--card)] p-4 text-sm">
+        <div className="rounded-xl border border-cyan-500/30 bg-[var(--card)] p-4 text-sm">
           <p>
             Selected <strong>{selected}</strong>
           </p>
           <Link className="text-[var(--accent)] underline" to={`/findings?tab=toxic-combo&q=${encodeURIComponent(selected)}`}>
             View related findings →
           </Link>
-        </motionPanel>
+        </div>
       ) : null}
     </div>
   );
-}
-
-function motionLegend({ children }: { children: React.ReactNode }) {
-  return <div className="flex flex-wrap gap-4">{children}</div>;
-}
-
-function motionPanel({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={className}>{children}</div>;
 }

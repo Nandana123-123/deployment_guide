@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Circle, MinusCircle } from "lucide-react";
 
@@ -19,18 +19,6 @@ export function SecurityControlsPanel() {
 
   const q = useQuery({ queryKey: ["security-controls"], queryFn: getSecurityControls });
   const controls = q.data?.controls ?? [];
-
-  const frameworks = useMemo(() => {
-    const set = new Set<string>();
-    for (const c of controls) {
-      for (const f of c.frameworks ?? []) {
-        const head = f.split(" ")[0] ?? f;
-        if (head.startsWith("NIST")) set.add("NIST");
-        if (head.startsWith("SOC")) set.add("SOC2");
-      }
-    }
-    return [...set].sort();
-  }, [controls]);
 
   const visible = controls.filter((c) => {
     if (!framework) return true;

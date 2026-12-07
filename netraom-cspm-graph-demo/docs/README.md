@@ -14,4 +14,6 @@
 | [public-release-notes.md](./public-release-notes.md) | Maintainers: public push checklist |
 | [customer-api-plan.md](./customer-api-plan.md) | Planned public `/v1` + Swagger |
 
+**Cloud deploy (Cognito + enterprise UI):** [FEATURES-ADDED.md](../../secure-sandbox-deploy/docs/FEATURES-ADDED.md) · [ENTERPRISE_UPGRADE.md](../../docs/ENTERPRISE_UPGRADE.md)
+
 Repo root [README.md](../README.md) — install, Docker, tests.

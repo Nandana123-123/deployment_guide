@@ -1,7 +1,8 @@
 # How to run and deploy (simple)
 
-This is your **secure CSPM website** in AWS: login page → Dashboard / Inventory / Findings.  
-Nothing runs on your laptop in production except the **deploy commands**. The **live site** is on **CloudFront**.
+This is your **secure CSPM Trust Graph** site on AWS: Cognito login → **12-section enterprise UI** (dashboard, inventory, trust graph, findings, attack paths, risk, security posture, learn labs, audit, settings).  
+Nothing runs on your laptop in production except **deploy commands**. The **live app** is on **CloudFront**.  
+**Feature walkthrough:** [docs/FEATURES-ADDED.md](docs/FEATURES-ADDED.md)
 
 ---
 
@@ -62,7 +63,9 @@ Wait **2–3 minutes** after deploy for CloudFront, then open the URL in the bro
 2. Log in:
    - **Username:** `demo@nandana.sandbox`
    - **Password:** value of `demo_user_password` in `infra/terraform.tfvars`
-3. Click **Dashboard**, **Inventory**, **Findings**.
+3. Explore **Dashboard** (KPIs + charts), switch **enterprise** fixture (admin + step-up), open **Trust Graph** and **Security Posture** (what-if).
+
+You can run `.\deploy.ps1` from **`secure-sandbox-deploy`** or **`infra`** (forwards to parent script).
 
 **Optional:** In Cognito you can turn on **MFA (authenticator app)** for the demo user — good for judges.
 

@@ -53,7 +53,7 @@ For judges or lab evidence, capture the terminal output plus a screenshot of the
 
 | | |
 |--|--|
-| **What it does** | Users must sign in before the React app loads Dashboard, Inventory, or Findings. |
+| **What it does** | Users must sign in before the React app loads (dashboard, trust graph, inventory, findings, security posture, and all other routes). |
 | **How it works** | `ui-overlay` wraps the app in `LoginGate`. Sign-in uses Cognito **USER_PASSWORD_AUTH**; tokens are stored in the browser session. The API is only called after login when `auth.ts` attaches the Cognito **ID token** as `Authorization: Bearer …`. |
 | **How to verify** | **Manual:** Open the CloudFront URL in a private window. You should see a login form, not inventory data. Wrong password shows an error; correct credentials show the app and “Signed in as …”. **Indirect:** Without logging in, `test-auth` (below) must fail to fetch `/api/assets`. |
 

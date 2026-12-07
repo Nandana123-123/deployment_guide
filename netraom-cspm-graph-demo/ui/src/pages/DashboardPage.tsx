@@ -45,7 +45,7 @@ export function DashboardPage() {
       <p className="max-w-2xl text-sm text-[var(--muted)]">
         Load the AWS lab or enterprise estate (local Docker). On cloud deploy, only admins can switch datasets.
       </p>
-      <motionRow className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap gap-3">
         <button
           type="button"
           className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-medium text-slate-900 disabled:opacity-50"
@@ -70,7 +70,7 @@ export function DashboardPage() {
         >
           AWS + GCP lab
         </button>
-      </motionRow>
+      </div>
       {load.isPending ? <p className="text-sm text-[var(--muted)]">Loading graph and running detections…</p> : null}
       {load.isError ? (
         <p className="text-sm text-red-400">{load.error instanceof Error ? load.error.message : "Load failed"}</p>
@@ -87,8 +87,4 @@ export function DashboardPage() {
       <RecentSecurityActivity isAdmin={me.data?.role === "admin"} />
     </div>
   );
-}
-
-function motionRow({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={className}>{children}</div>;
 }

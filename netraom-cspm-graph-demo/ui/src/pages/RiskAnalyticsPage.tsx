@@ -20,10 +20,10 @@ export function RiskAnalyticsPage() {
 
   return (
     <div className="space-y-8">
-      <motionHeader>
+      <header>
         <h1 className="text-2xl font-semibold">Risk Analytics</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">Derived from live finding and asset facets for the active dataset.</p>
-      </motionHeader>
+      </header>
 
       <div className="grid gap-4 sm:grid-cols-4">
         <Stat label="Total findings" value={facets.data?.total ?? "—"} />
@@ -59,8 +59,4 @@ function Stat({ label, value }: { label: string; value: string | number }) {
       <div className="mt-1 text-2xl font-semibold tabular-nums">{value}</div>
     </div>
   );
-}
-
-function motionHeader({ children }: { children: React.ReactNode }) {
-  return <div>{children}</div>;
 }

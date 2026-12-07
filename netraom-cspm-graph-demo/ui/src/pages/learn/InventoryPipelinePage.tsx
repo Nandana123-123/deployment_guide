@@ -16,6 +16,9 @@ export function InventoryPipelinePage() {
 
   const pipeline = payload.data?.pipeline ?? fixtures.data?.pipeline ?? [];
 
+  const singleBundle =
+    payload.data && !("clouds" in payload.data) ? payload.data : undefined;
+
   const rawJson = useMemo(() => formatRaw(payload.data), [payload.data]);
   const normalizedJson = useMemo(() => formatNormalized(payload.data), [payload.data]);
 
@@ -95,18 +98,20 @@ export function InventoryPipelinePage() {
           <JsonPanel title="Raw cloud inventory" json={rawJson} loading={payload.isLoading} />
           <JsonPanel
             title="Normalized trust graph bundle"
-            subtitle={previewSubtitle(payload.data?.normalized)}
+            subtitle={previewSubtitle(singleBundle?.normalized)}
             json={normalizedJson}
             loading={payload.isLoading}
           />
         </div>
       )}
 
-      {payload.data?.raw && "normalizer_notes" in payload.data.raw && Array.isArray(payload.data.raw.normalizer_notes) && (
+      {singleBundle?.raw &&
+        "normalizer_notes" in singleBundle.raw &&
+        Array.isArray(singleBundle.raw.normalizer_notes) && (
         <section className="rounded-xl border border-[var(--border)] p-4 text-sm">
           <h2 className="mb-2 font-medium">How raw maps to graph (this lab)</h2>
           <ul className="list-disc space-y-1 pl-5 text-[var(--muted)]">
-            {(payload.data.raw.normalizer_notes as string[]).map((note) => (
+            {(singleBundle.raw.normalizer_notes as string[]).map((note) => (
               <li key={note}>{note}</li>
             ))}
           </ul>

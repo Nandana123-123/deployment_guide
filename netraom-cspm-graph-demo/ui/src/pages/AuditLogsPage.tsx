@@ -40,14 +40,14 @@ export function AuditLogsPage() {
 
   return (
     <div className="space-y-6">
-      <motionHeader>
+      <header>
         <h1 className="text-2xl font-semibold">Audit Logs</h1>
         <p className="mt-1 text-sm text-[var(--muted)]">
           {isAdmin
             ? "Administrative and security events from DynamoDB (cloud deploy)."
             : "Your sign-in and account activity only."}
         </p>
-      </motionHeader>
+      </header>
 
       <div className="flex flex-wrap gap-2">
         {["7d", "30d", "90d"].map((s) => (
@@ -114,8 +114,4 @@ export function AuditLogsPage() {
       </section>
     </div>
   );
-}
-
-function motionHeader({ children }: { children: React.ReactNode }) {
-  return <header>{children}</header>;
 }

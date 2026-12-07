@@ -12,7 +12,7 @@ Personal record of what I built for the **netraom-cloud-deploy-lab** challenge: 
 4. Ran **`.\deploy.ps1 -Action up`** to create infrastructure, upload API data, and publish the UI.
 5. Verified **security**: unauthenticated API calls return **401** (`.\deploy.ps1 -Action test-auth`).
 
-The full local demo (Postgres, Neo4j, Learn labs) still runs with **Docker** on my laptop. The cloud version serves **read-only** Dashboard / Inventory / Findings from the **`aws_toxic_ssh_bucket`** fixture (8 assets, 9 findings).
+The full local demo (Postgres, Neo4j, unconstrained SQL/Cypher) still runs with **Docker** on my laptop. The **cloud** site is the **enterprise CSPM UI**: dashboard KPIs/charts, trust graph, attack paths, risk analytics, security posture (what-if), inventory + drawer, findings, audit logs, learn labs on snapshots — **`aws`** lab (~8 assets) and **`enterprise`** (~500) switchable by **admin** (confirm + step-up). See [docs/FEATURES-ADDED.md](docs/FEATURES-ADDED.md).
 
 ---
 

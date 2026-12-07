@@ -31,13 +31,13 @@ export function AttackPathPage() {
 
   return (
     <div className="space-y-6">
-      <motionHeader>
+      <header>
         <h1 className="text-2xl font-semibold">Attack Path Analysis</h1>
         <p className="mt-1 max-w-3xl text-sm text-[var(--muted)]">
           Toxic combinations and graph connectivity from the snapshot. Paths show <strong>potential</strong> reachability,
           not verified exploitability.
         </p>
-      </motionHeader>
+      </header>
 
       <div className="flex flex-wrap gap-2">
         {["", "critical", "high", "medium"].map((s) => (
@@ -94,7 +94,7 @@ export function AttackPathPage() {
         <section className="space-y-3">
           {selected && pathQ.data ? (
             <>
-              <motionPanel>
+              <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
                 <h3 className="font-medium">Path explanation</h3>
                 <p className="mt-1 text-sm text-[var(--muted)]">
                   {pathQ.data.description ?? "Connected misconfigurations increase blast radius along this path."}
@@ -105,7 +105,7 @@ export function AttackPathPage() {
                 <Link to="/trust-graph" className="mt-2 inline-block text-sm text-[var(--accent)]">
                   Open Trust Graph →
                 </Link>
-              </motionPanel>
+              </div>
               <GraphCanvas
                 nodes={pathQ.data.nodes}
                 edges={pathQ.data.path_edges?.length ? pathQ.data.path_edges : pathQ.data.edges}
@@ -119,12 +119,4 @@ export function AttackPathPage() {
       </div>
     </div>
   );
-}
-
-function motionHeader({ children }: { children: React.ReactNode }) {
-  return <header>{children}</header>;
-}
-
-function motionPanel({ children }: { children: React.ReactNode }) {
-  return <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">{children}</div>;
 }

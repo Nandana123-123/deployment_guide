@@ -1,6 +1,6 @@
 # netraom-cspm-graph-demo
 
-Local CSPM **Trust Graph** lab: synthetic cloud inventory → Neo4j → misconfiguration rules + toxic-combination paths → portal-style UI.
+Local CSPM **Trust Graph** lab: synthetic cloud inventory → Neo4j → misconfiguration rules + toxic-combination paths → **enterprise CSPM UI** (dashboard, trust graph, posture, attack paths). Cloud deploy: [`../secure-sandbox-deploy/docs/FEATURES-ADDED.md`](../secure-sandbox-deploy/docs/FEATURES-ADDED.md).
 
 **Students:** read **[docs/student-guide.md](docs/student-guide.md)** (setup, URLs, walkthrough, after-demo).  
 **Doc index:** [docs/README.md](docs/README.md)

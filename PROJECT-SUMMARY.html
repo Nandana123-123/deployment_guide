@@ -40,7 +40,7 @@
     <li><strong>What is wrong?</strong> Findings / misconfigurations — public storage, missing encryption, and similar issues.</li>
     <li><strong>How could an attacker chain that?</strong> Toxic combinations and a toxic path (graph), for example internet → SSH host → writable bucket.</li>
   </ol>
-  <p>Screens: <strong>Dashboard → Inventory → Findings</strong> (misconfigurations vs toxic combinations). Select an alert to inspect the <strong>attack path</strong>.</p>
+  <p>UI: <strong>enterprise CSPM portal</strong> — Dashboard (KPIs + charts), <strong>Trust Graph</strong>, Inventory, Findings, <strong>Attack Path Analysis</strong>, <strong>Risk Analytics</strong>, <strong>Security Posture</strong> (what-if), Learn labs, Audit Logs. Demo guide: <code>secure-sandbox-deploy/docs/FEATURES-ADDED.md</code>.</p>
   <p>There is no real customer data. The lab forbids production accounts and real credentials.</p>
 
   <h2>2. What we were asked to do</h2>
@@ -86,30 +86,22 @@ S3 data bucket (aws.json + enterprise.json)</pre>
   <table>
     <tr><th>Username</th><th>Role</th><th>Can do</th></tr>
     <tr><td>demo@nandana.sandbox</td><td>admin</td><td>See everything and switch which dataset is shown</td></tr>
-    <tr><td>mihika@mihika.sandbox</td><td>viewer</td><td>Dashboard, inventory, findings; cannot switch dataset (403)</td></tr>
+    <tr><td>mihika@mihika.sandbox</td><td>viewer</td><td>Read dashboard, graph, inventory, findings, analytics; cannot switch dataset (403)</td></tr>
   </table>
   <p>AWS Console / OpenTofu deploy uses SSO profile <strong>sandbox-asm</strong> (SandboxDeveloper). That is not the website password.</p>
 
   <h2>5. Product features</h2>
-  <h3>From the original demo</h3>
+  <h3>Application (current)</h3>
   <ul>
-    <li>Dashboard counts (assets, misconfigs, toxic combos)</li>
-    <li>Inventory list and filters (exposed vs private, type, cloud)</li>
-    <li>Findings: misconfigurations vs toxic combinations (T1, T2, T5, T6, …)</li>
-    <li>Attack path graph for a selected toxic combo</li>
-    <li>Synthetic-data notice</li>
+    <li>10 KPI dashboard + Recharts analytics; weekly digest; what-changed since last visit</li>
+    <li>Dedicated <strong>Trust Graph</strong> page and <strong>Attack Path Analysis</strong></li>
+    <li><strong>Security Posture</strong> — score, controls, what-if simulator, posture history, heartbeat</li>
+    <li>Inventory with detail drawer, CSV export; findings with path/graph links</li>
+    <li>Risk Analytics, Audit Logs, Settings/Profile; command palette, dark/light theme</li>
+    <li>Two datasets: AWS lab (~8 assets) and Enterprise (~500); admin switch + step-up auth</li>
+    <li>Cognito login, viewer vs admin RBAC, synthetic data only</li>
   </ul>
-  <h3>Added for cloud</h3>
-  <table>
-    <tr><th>Feature</th><th>What it does</th></tr>
-    <tr><td>Login / sign out</td><td>No JWT → UI blocked; API returns 401</td></tr>
-    <tr><td>Two datasets</td><td>AWS lab (8 assets, 9 findings) and Enterprise (~500 assets, ~480 findings)</td></tr>
-    <tr><td>Admin fixture switch</td><td>POST /api/admin/active-fixture</td></tr>
-    <tr><td>Viewer read-only</td><td>Same views; fixture switch returns 403</td></tr>
-    <tr><td>GET /api/me</td><td>Username, groups, role (admin / viewer)</td></tr>
-    <tr><td>GET /api/fixtures</td><td>List snapshots and which one is active</td></tr>
-  </table>
-  <p><strong>Still laptop-only:</strong> Learn / SQL / Cypher labs, Neo4j Browser, Adminer, live load of arbitrary fixtures like Docker.</p>
+  <p><strong>Cloud learn labs:</strong> snapshot-backed SQL (SELECT-only) and graph templates. <strong>Full</strong> Postgres/Neo4j/Adminer: local Docker only.</p>
 
   <h2>6. Security features</h2>
   <h3>Identity and API</h3>
@@ -159,13 +151,14 @@ S3 data bucket (aws.json + enterprise.json)</pre>
   <h2>7. Extra work after the first deploy</h2>
   <table>
     <tr><th>Item</th><th>Status</th></tr>
+    <tr><td>Enterprise UI (12 nav areas)</td><td>Trust graph, attack paths, risk, posture what-if, audit</td></tr>
     <tr><td>Second fixture (enterprise) in S3</td><td>Built and uploaded</td></tr>
-    <tr><td>Security smoke pack</td><td>Unauth 401 proven; JWT tests with env vars</td></tr>
-    <tr><td>Viewer / admin groups</td><td>Live: demo = admin, Mihika = viewer</td></tr>
-    <tr><td>Runbook + threat model</td><td>secure-sandbox-deploy/docs/</td></tr>
-    <tr><td>New APIs /me, /fixtures, /admin/active-fixture</td><td>On Lambda cspm-nand01-api</td></tr>
+    <tr><td>Security APIs + DynamoDB audit</td><td>Overview, simulate, digest, events, CSRF, step-up</td></tr>
+    <tr><td>Security smoke + pytest</td><td>deploy.ps1 -Action test-all</td></tr>
+    <tr><td>Viewer / admin groups</td><td>Cognito groups enforced in Lambda</td></tr>
+    <tr><td>Docs</td><td>FEATURES-ADDED.md, ENTERPRISE_UPGRADE.md, RUNBOOK, THREAT-MODEL</td></tr>
   </table>
-  <p>Dashboard buttons for switching fixtures are in ui-overlay; they appear on the live site after a full UI rebuild (deploy.ps1 -Action up) using shared OpenTofu state.</p>
+  <p>Publish UI changes: <code>.\deploy.ps1 -Action up</code> from <code>secure-sandbox-deploy</code> (or <code>infra\</code> wrapper).</p>
 
   <h2>8. How to run and prove</h2>
   <p><strong>Use the site:</strong> open the CloudFront URL → sign in → Inventory and Findings → toxic combinations → path graph.</p>

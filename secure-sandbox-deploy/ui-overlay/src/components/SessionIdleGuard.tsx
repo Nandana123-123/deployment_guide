@@ -40,7 +40,7 @@ export function SessionIdleGuard() {
   if (!warn) return null;
 
   return (
-    <motionDialog className="fixed bottom-4 right-4 z-50 max-w-sm rounded-xl border border-amber-500/40 bg-slate-900 p-4 text-sm shadow-xl">
+    <div className="fixed bottom-4 right-4 z-50 max-w-sm rounded-xl border border-amber-500/40 bg-slate-900 p-4 text-sm shadow-xl">
       <p className="font-medium text-amber-200">Session idle</p>
       <p className="mt-1 text-slate-400">You will be signed out soon unless you stay active or extend the session.</p>
       <button
@@ -54,20 +54,6 @@ export function SessionIdleGuard() {
       >
         Extend session
       </button>
-    </motionDialog>
+    </div>
   );
-}
-
-function motionDialog({
-  className,
-  children,
-}: {
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return <motionAside className={className}>{children}</motionAside>;
-}
-
-function motionAside({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={className}>{children}</div>;
 }

@@ -2,7 +2,9 @@
 
 End-to-end **OpenTofu** deployment with the security controls from your playbook: Cognito login, JWT-protected API, private S3 + CloudFront (OAC), hardened data bucket, least-privilege Lambda roles with sandbox boundary, security scans, and one-command teardown helpers.
 
-This is a **read-only cloud slice** of the demo (AWS `aws` fixture): Dashboard, Inventory, and Findings work in the browser. Learn labs, Postgres, and Neo4j stay local-only unless you extend later.
+Enterprise **CSPM Trust Graph** UI on CloudFront: dashboard KPIs/charts, trust graph, attack paths, risk analytics, security posture (what-if), inventory, findings, audit logs, learn labs (snapshot-backed SQL/graph templates). Synthetic **`aws`** and **`enterprise`** fixtures; admins switch active dataset with step-up auth. Postgres/Neo4j full labs remain **local Docker** optional.
+
+**Demo guide:** [docs/FEATURES-ADDED.md](docs/FEATURES-ADDED.md)
 
 ## Prerequisites
 
@@ -58,7 +60,9 @@ This runs `tofu init/apply`, packages the Lambda, uploads the snapshot to S3, bu
 
 1. Open the **CloudFront URL** from `tofu output`.
 2. Sign in with the **demo user** (outputs show username; password is in `terraform.tfvars` — change after first login in real use).
-3. Confirm Dashboard / Inventory / Findings load.
+3. Confirm login → **Dashboard** (KPIs/charts) → **Trust Graph** → **Security Posture** load.
+
+Deploy from this folder or from `infra\` (wrapper): `.\deploy.ps1 -Action up`
 
 ## Step 5 — Security proof commands
 

@@ -21,14 +21,14 @@ export function AssetDetailDrawer({ assetId, onClose }: { assetId: string; onClo
 
   return (
     <dialog className="fixed inset-0 z-50 flex justify-end bg-black/40 p-0">
-      <motionPanel className="flex h-full w-full max-w-lg flex-col border-l border-[var(--border)] bg-[var(--card)] shadow-xl">
+      <div className="flex h-full w-full max-w-lg flex-col border-l border-[var(--border)] bg-[var(--card)] shadow-xl">
         <div className="flex items-center justify-between border-b border-[var(--border)] p-4">
           <h2 className="font-semibold">Asset details</h2>
           <button type="button" className="text-sm text-[var(--muted)]" onClick={onClose}>
             Close
           </button>
         </div>
-        <motionScroll className="flex-1 overflow-y-auto p-4 text-sm">
+        <div className="flex-1 overflow-y-auto p-4 text-sm">
           {asset.isLoading ? (
             <p className="text-[var(--muted)]">Loading…</p>
           ) : asset.data ? (
@@ -74,16 +74,8 @@ export function AssetDetailDrawer({ assetId, onClose }: { assetId: string; onClo
           ) : (
             <p className="text-red-300">Asset not found.</p>
           )}
-        </motionScroll>
-      </motionPanel>
+        </div>
+      </div>
     </dialog>
   );
-}
-
-function motionPanel({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={className}>{children}</div>;
-}
-
-function motionScroll({ className, children }: { className?: string; children: React.ReactNode }) {
-  return <div className={className}>{children}</div>;
 }

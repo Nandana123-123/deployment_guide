@@ -32,7 +32,7 @@ curl -X POST http://localhost:8000/demo/load \
 
 | Tool | URL | Notes |
 |------|-----|--------|
-| **Main UI** | http://localhost:5173 | Dashboard, Inventory, Findings, Learn |
+| **Main UI** | http://localhost:5173 | Full enterprise CSPM UI (dashboard, trust graph, findings, posture, learn) — cloud: Cognito + [FEATURES-ADDED.md](../../secure-sandbox-deploy/docs/FEATURES-ADDED.md) |
 | **API Swagger** | http://localhost:8000/docs | Customer-style read API only (no Learn/SQL/Cypher labs) |
 | **Postgres (Adminer)** | http://localhost:8081/?pgsql=postgres&username=student&db=cspm_demo | Password `student`. [Login help](../docker/adminer/README.md) |
 | **Neo4j Browser** | http://localhost:7474 | `neo4j` / `changeme` |

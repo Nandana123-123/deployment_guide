@@ -9,6 +9,7 @@ Monorepo for the **netraom cloud deploy lab**: OpenTofu infrastructure, Lambda A
 | [`secure-sandbox-deploy/`](secure-sandbox-deploy/) | Deploy scripts, OpenTofu (`infra/`), Lambda API, Cognito UI overlay |
 | [`netraom-cspm-graph-demo/`](netraom-cspm-graph-demo/) | React UI, fixtures, local Docker stack (build input for cloud UI) |
 | [`netraom-cloud-deploy-lab/`](netraom-cloud-deploy-lab/) | Lab guidance (brief, option menus, templates) |
+| [`docs/FEATURES.md`](docs/FEATURES.md) | **Feature index** → demo guide for presentations |
 
 ## Quick start (cloud)
 
@@ -21,7 +22,7 @@ Monorepo for the **netraom cloud deploy lab**: OpenTofu infrastructure, Lambda A
    .\deploy.ps1 -Action up
    ```
 
-See [`secure-sandbox-deploy/HOW-TO-RUN.md`](secure-sandbox-deploy/HOW-TO-RUN.md), [`ARChITecture.md`](ARChITecture.md), and [`secure-sandbox-deploy/SECURITY-FEATURES-GUIDE.md`](secure-sandbox-deploy/SECURITY-FEATURES-GUIDE.md).
+See [`secure-sandbox-deploy/docs/FEATURES-ADDED.md`](secure-sandbox-deploy/docs/FEATURES-ADDED.md) (demo feature list), [`secure-sandbox-deploy/HOW-TO-RUN.md`](secure-sandbox-deploy/HOW-TO-RUN.md), [`PROJECT_DOCUMENTATION.md`](PROJECT_DOCUMENTATION.md), and [`secure-sandbox-deploy/SECURITY-FEATURES-GUIDE.md`](secure-sandbox-deploy/SECURITY-FEATURES-GUIDE.md).
 
 ## Security note
 
