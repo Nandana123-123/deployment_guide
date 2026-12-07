@@ -12,12 +12,50 @@
 $ErrorActionPreference = "Stop"
 
 function Get-TofuOutput([string]$Name) {
+    $state = Join-Path $InfraDir "terraform.tfstate"
+    if (-not (Test-Path $state)) { return $null }
     Push-Location $InfraDir
     try {
-        return (tofu output -raw $Name 2>$null)
+        $out = & tofu output -raw $Name 2>$null
+        if ($LASTEXITCODE -ne 0) { return $null }
+        if ($null -eq $out) { return $null }
+        if ($out -is [array]) { $out = ($out | ForEach-Object { "$_" }) -join "" }
+        $s = [string]$out.Trim()
+        if ($s -match '(?i)no outputs found') { return $null }
+        return $s
     } finally {
         Pop-Location
     }
+}
+
+function Get-CspmSiteUrlFromAws {
+    if (-not (Get-Command aws -ErrorAction SilentlyContinue)) { return $null }
+    try {
+        $raw = aws cloudfront list-distributions --output json 2>$null
+        if ($LASTEXITCODE -ne 0 -or -not $raw) { return $null }
+        $items = ($raw | ConvertFrom-Json).DistributionList.Items
+        if (-not $items) { return $null }
+        $match = $items | Where-Object { $_.Comment -match 'cspm-nand01' } | Select-Object -First 1
+        if ($match) { return "https://$($match.DomainName)/" }
+    } catch { }
+    return $null
+}
+
+function Resolve-SiteUrl {
+    $site = Get-TofuOutput "site_url"
+    if (-not $site -and $env:CSPM_SITE_URL) {
+        $site = [string]$env:CSPM_SITE_URL
+    }
+    if (-not $site) {
+        $site = Get-CspmSiteUrlFromAws
+        if ($site) {
+            Write-Host "NOTE: resolved site URL from AWS (cspm-nand01 CloudFront): $site"
+        }
+    }
+    if (-not $site) {
+        throw "No site URL. Set `$env:CSPM_SITE_URL or run aws sso login so CloudFront can be discovered, or copy terraform.tfstate from the deployer."
+    }
+    return [string]$site.Trim()
 }
 
 function Invoke-Snapshot {
@@ -118,12 +156,20 @@ switch ($Action) {
         }
     }
     "test-auth" {
-        $site = Get-TofuOutput "site_url"
-        $url = ($site.TrimEnd("/")) + "/api/assets"
+        $url = [string]((Resolve-SiteUrl).TrimEnd("/") + "/api/assets")
+        Write-Host "GET $url"
         try {
             Invoke-WebRequest -Uri $url -Method GET -UseBasicParsing | Out-Null
             Write-Error "FAIL: unauthenticated request succeeded (expected 401/403)"
         } catch {
+            if (-not $_.Exception.Response) {
+                throw @"
+Cannot reach the site ($url): $($_.Exception.Message)
+Use the current CloudFront domain for cspm-nand01, for example:
+  aws cloudfront list-distributions --query ""DistributionList.Items[?contains(Comment,'cspm-nand01')].DomainName"" --output text
+  `$env:CSPM_SITE_URL = 'https://<that-domain>/'
+"@
+            }
             $code = $_.Exception.Response.StatusCode.value__
             if ($code -in 401, 403) {
                 Write-Host "OK: unauthenticated request returned $code"
@@ -146,15 +192,24 @@ switch ($Action) {
         & "$PSScriptRoot\security-tests\smoke.ps1"
         Write-Host ""
         Write-Host "=== Enabled features (tofu output security_features) ==="
-        Push-Location $InfraDir
-        tofu output security_features
-        Pop-Location
+        if (Test-Path (Join-Path $InfraDir "terraform.tfstate")) {
+            Push-Location $InfraDir
+            tofu output security_features
+            Pop-Location
+        } else {
+            Write-Host "SKIP: security_features (no local infra/terraform.tfstate)"
+        }
         Write-Host ""
         Write-Host "OK: all automated checks finished."
     }
     "test-api-bypass" {
-        # Direct API Gateway URL should not serve data (JWT still required; without secret header Lambda returns 403 after auth).
+        # Direct API Gateway URL without JWT should 401 at the authorizer (origin secret is a second layer after JWT).
         $apigw = Get-TofuOutput "api_gateway_endpoint"
+        if (-not $apigw -and $env:CSPM_APIGW_URL) { $apigw = $env:CSPM_APIGW_URL }
+        if (-not $apigw) {
+            Write-Host "SKIP: api-bypass (no tofu state / api_gateway_endpoint; set CSPM_APIGW_URL to enable)"
+            break
+        }
         $url = ($apigw.TrimEnd("/")) + "/assets"
         try {
             Invoke-WebRequest -Uri $url -Method GET -UseBasicParsing | Out-Null

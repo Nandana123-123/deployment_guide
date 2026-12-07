@@ -12,3 +12,5 @@
 | Decoy assets | Snooping | Honeytokens (`honeypot.py`) | `test_honeypot.py` |
 
 See [FUTURE_FINAL.md](../../FUTURE_FINAL.md) for the full upgrade catalog.
+
+**RBAC:** only Cognito group `admin` (or Lambda `ADMIN_USERNAMES`) can switch fixtures. New users default to `viewer`. Sign out/in after group changes.

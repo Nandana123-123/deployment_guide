@@ -155,9 +155,11 @@ resource "aws_cognito_user_in_group" "demo_admin" {
 }
 
 resource "aws_cognito_user_in_group" "viewers" {
-  for_each = toset(var.cognito_viewer_usernames)
+  for_each = toset(concat(var.cognito_viewer_usernames, nonsensitive(keys(var.additional_cognito_users))))
 
   user_pool_id = aws_cognito_user_pool.main.id
   group_name   = aws_cognito_user_group.viewer.name
   username     = each.value
+
+  depends_on = [aws_cognito_user.additional]
 }

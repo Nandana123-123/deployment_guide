@@ -2,7 +2,7 @@ owner                      = "your-name"
 name_suffix                = "nd01"
 account_id                 = "123456789012"
 aws_profile                = "sandbox-sso"
-region                     = "ap-south-1"
+region                     = "ap-south-2"
 permissions_boundary_arn   = "arn:aws:iam::123456789012:policy/netraom/netraom-sandbox-boundary"
 demo_user_password         = "ChangeMe-Sandbox-Only-1!"
 # Optional teammates (same website / same Cognito pool):

@@ -117,7 +117,13 @@ def _write_active_default(fixture_id: str) -> None:
 
 
 def _jwt_claims(event: dict[str, Any]) -> dict[str, Any]:
-    return (event.get("requestContext") or {}).get("authorizer", {}).get("jwt", {}).get("claims", {})
+    auth = (event.get("requestContext") or {}).get("authorizer") or {}
+    claims = {}
+    if isinstance(auth.get("jwt"), dict):
+        claims.update(auth["jwt"].get("claims") or {})
+    if isinstance(auth.get("claims"), dict):
+        claims.update(auth.get("claims") or {})
+    return claims
 
 
 def _groups(event: dict[str, Any]) -> set[str]:
@@ -158,13 +164,17 @@ def _groups(event: dict[str, Any]) -> set[str]:
 
 
 def _is_admin(event: dict[str, Any]) -> bool:
-    groups = _groups(event)
-    if ADMIN_GROUP in groups:
+    """Admin only via Cognito group `admin` or ADMIN_USERNAMES env. Default is viewer."""
+    claims = _jwt_claims(event)
+    uname = str(claims.get("cognito:username") or claims.get("username") or "").strip().lower()
+    allow = {
+        u.strip().lower()
+        for u in os.environ.get("ADMIN_USERNAMES", "").split(",")
+        if u.strip()
+    }
+    if uname and uname in allow:
         return True
-    if VIEWER_GROUP in groups:
-        return False
-  # Users created before groups existed (demo owner) — treat as admin until assigned viewer.
-    return not groups
+    return ADMIN_GROUP in _groups(event)
 
 
 def _resolve_fixture_id(event: dict[str, Any], qs: dict[str, list[str]]) -> str:
@@ -290,7 +300,7 @@ def _origin_verified(event: dict[str, Any]) -> bool:
     """Require CloudFront-injected secret so the API Gateway URL cannot be used directly."""
     secret = os.environ.get("ORIGIN_VERIFY_SECRET")
     if not secret:
-        return True
+        return False
     headers = event.get("headers") or {}
     # HTTP API lowercases header names.
     return headers.get("x-origin-verify") == secret

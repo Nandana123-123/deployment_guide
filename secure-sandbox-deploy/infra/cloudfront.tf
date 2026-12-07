@@ -198,13 +198,7 @@ resource "aws_cloudfront_distribution" "main" {
     response_headers_policy_id = aws_cloudfront_response_headers_policy.ui_security.id
   }
 
-  custom_error_response {
-    error_code            = 403
-    response_code         = 200
-    response_page_path      = "/index.html"
-    error_caching_min_ttl   = 0
-  }
-
+  # SPA client routes: S3 missing keys are 404. Do not remap 403 — that would turn API denials into HTML.
   custom_error_response {
     error_code            = 404
     response_code         = 200

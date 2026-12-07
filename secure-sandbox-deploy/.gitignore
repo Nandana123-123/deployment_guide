@@ -11,3 +11,6 @@ __pycache__/
 lambda/api/data/snapshots/
 lambda/api/data/manifest.json
 lambda/api/data/active_fixture.json
+lambda/api.zip
+lambda/api-handler.zip
+lambda/put-active.json

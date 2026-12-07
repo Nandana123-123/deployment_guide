@@ -2,12 +2,12 @@
 
 | Playbook item | Implementation |
 |---------------|----------------|
-| Login on the app | Cognito User Pool + UI `AuthGate` (no data without session) |
+| Login on the app | Cognito User Pool + UI `LoginGate` (no data without session) |
 | JWT on API | API Gateway HTTP API JWT authorizer (Cognito) |
 | `test-auth` | `deploy.ps1 -Action test-auth` hits `/api/assets` without `Authorization` |
 | `test-all` | `deploy.ps1 -Action test-all` — auth + bypass + scans + `security_features` output |
 | API bypass blocked | CloudFront injects `X-Origin-Verify`; Lambda rejects missing/wrong secret (`403`). `deploy.ps1 -Action test-api-bypass` |
-| Per-Lambda IAM | `api` role: `s3:GetObject` on `data/*` only + logs |
+| Per-Lambda IAM | `api` role: `s3:GetObject`/`ListBucket` on `api/*` + `PutObject` on `active_fixture.json` + logs |
 | Lambda concurrency cap | Optional `lambda_reserved_concurrency` (default 0; sandbox quotas are tight) |
 | Boundary + `owner` tag | `permissions_boundary_arn` on Lambda role; default_tags on provider |
 | No static keys | SSO only; `scripts/scan_secrets.py` fails on `AKIA` patterns |

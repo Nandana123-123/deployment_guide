@@ -2,6 +2,7 @@ data "archive_file" "api_zip" {
   type        = "zip"
   source_dir  = "${path.module}/../lambda/api"
   output_path = "${path.module}/../lambda/api.zip"
+  excludes    = ["data", "data/**"]
 }
 
 resource "aws_iam_role" "api_lambda" {
@@ -105,6 +106,7 @@ resource "aws_lambda_function" "api" {
       LOG_LEVEL             = "INFO"
       SYNTHETIC_NOTICE      = "synthetic-fixture-data-only"
       ORIGIN_VERIFY_SECRET     = random_password.origin_verify.result
+      ADMIN_USERNAMES          = aws_cognito_user.demo.username
       CSRF_HMAC_SECRET         = random_password.csrf_hmac.result
       SECURITY_EVENTS_TABLE    = aws_dynamodb_table.security_events.name
       SECURITY_EVENTS_TTL_DAYS = "90"

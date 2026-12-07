@@ -17,7 +17,7 @@ flowchart TB
     TOFU[OpenTofu apply/destroy]
   end
 
-  subgraph aws["AWS sandbox region e.g. ap-south-2"]
+  subgraph aws["AWS ap-south-2 (ASM sandbox)"]
     CF[CloudFront]
     subgraph app["Runtime app"]
       COG[Cognito User Pool + admin/viewer groups]
@@ -106,8 +106,8 @@ flowchart LR
 | **S3 UI** | Built React app; no public access — only CloudFront OAC |
 | **Cognito** | Login; SPA gets JWT with optional `cognito:groups`; **admin** vs **viewer** |
 | **API Gateway** | JWT required on `/{proxy+}` and `/health` |
-| **Lambda** | Serves assets/findings from selected snapshot; **admin** can set active fixture; checks origin secret |
-| **S3 data** | `api/snapshots/aws.json`, `enterprise.json`, `manifest.json`, `active_fixture.json` |
+| **Lambda** | Serves assets/findings from selected fixture snapshot; **admin** can set active fixture; origin secret on API |
+| **S3 data** | `api/snapshots/aws.json`, `enterprise.json`, `manifest.json`, `active_fixture.json` (fixtures, not a live account scan) |
 
 ---
 

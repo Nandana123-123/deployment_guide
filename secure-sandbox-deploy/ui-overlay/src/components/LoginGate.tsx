@@ -77,8 +77,10 @@ export function LoginGate({ children }: Props) {
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
             <span className="text-slate-400">
               Signed in as <strong className="text-slate-100">{session.username}</strong>
-              <span className="ml-2 rounded bg-slate-800 px-2 py-0.5 text-slate-300">role: {role}</span>
-              <span className="ml-2 text-slate-500">synthetic sandbox</span>
+              <span id="role-badge" className="ml-2 rounded bg-slate-800 px-2 py-0.5 text-slate-300">
+                role: {role}
+              </span>
+              <span className="ml-2 text-slate-500">(fixture snapshots, not a live account scan)</span>
             </span>
             <button
               type="button"

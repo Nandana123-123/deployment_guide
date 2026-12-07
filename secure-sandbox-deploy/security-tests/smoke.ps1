@@ -1,5 +1,5 @@
 param(
-    [string]$SiteUrl = $(if ($env:CSPM_SITE_URL) { $env:CSPM_SITE_URL } else { "https://d1ou7w43mro6xp.cloudfront.net/" }),
+    [string]$SiteUrl = $(if ($env:CSPM_SITE_URL) { $env:CSPM_SITE_URL } else { "" }),
     [string]$Region = "ap-south-2",
     [string]$UserPoolId = $env:CSPM_USER_POOL_ID,
     [string]$ClientId = $env:CSPM_CLIENT_ID,
@@ -16,9 +16,18 @@ $fail = 0
 
 function Get-TofuRaw([string]$Name) {
     $infra = Join-Path $PSScriptRoot "..\infra"
-    if (-not (Test-Path (Join-Path $infra "terraform.tfstate"))) { return $null }
+    $state = Join-Path $infra "terraform.tfstate"
+    if (-not (Test-Path $state)) { return $null }
     Push-Location $infra
-    try { return (tofu output -raw $Name 2>$null) } finally { Pop-Location }
+    try {
+        $out = & tofu output -raw $Name 2>$null
+        if ($LASTEXITCODE -ne 0) { return $null }
+        if ($null -eq $out) { return $null }
+        if ($out -is [array]) { $out = ($out | ForEach-Object { "$_" }) -join "" }
+        $s = [string]$out.Trim()
+        if ($s -match '(?i)no outputs found') { return $null }
+        return $s
+    } finally { Pop-Location }
 }
 
 function Assert-Status([string]$Name, [int]$Expected, [int]$Actual) {
@@ -56,6 +65,17 @@ if (-not $ClientId) { $ClientId = Get-TofuRaw "cognito_client_id" }
 if (-not $UserPoolId) { $UserPoolId = Get-TofuRaw "cognito_user_pool_id" }
 $fromTofu = Get-TofuRaw "site_url"
 if ($fromTofu) { $SiteUrl = $fromTofu.TrimEnd("/") }
+elseif (-not $env:CSPM_SITE_URL -and (Get-Command aws -ErrorAction SilentlyContinue)) {
+    try {
+        $items = (aws cloudfront list-distributions --output json 2>$null | ConvertFrom-Json).DistributionList.Items
+        $cf = $items | Where-Object { $_.Comment -match 'cspm-nand01' } | Select-Object -First 1
+        if ($cf) { $SiteUrl = "https://$($cf.DomainName)".TrimEnd("/") }
+    } catch { }
+}
+
+if (-not $SiteUrl) {
+    throw "No site URL. Set `$env:CSPM_SITE_URL or copy terraform.tfstate / login to AWS so CloudFront can be discovered."
+}
 
 Write-Host "=== CSPM cloud security proof ==="
 Write-Host "Site: $SiteUrl"

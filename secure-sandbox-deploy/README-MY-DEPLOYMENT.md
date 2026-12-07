@@ -12,7 +12,7 @@ Personal record of what I built for the **netraom-cloud-deploy-lab** challenge: 
 4. Ran **`.\deploy.ps1 -Action up`** to create infrastructure, upload API data, and publish the UI.
 5. Verified **security**: unauthenticated API calls return **401** (`.\deploy.ps1 -Action test-auth`).
 
-The full local demo (Postgres, Neo4j, unconstrained SQL/Cypher) still runs with **Docker** on my laptop. The **cloud** site is the **enterprise CSPM UI**: dashboard KPIs/charts, trust graph, attack paths, risk analytics, security posture (what-if), inventory + drawer, findings, audit logs, learn labs on snapshots — **`aws`** lab (~8 assets) and **`enterprise`** (~500) switchable by **admin** (confirm + step-up). See [docs/FEATURES-ADDED.md](docs/FEATURES-ADDED.md).
+The full local demo (Postgres, Neo4j, unconstrained SQL/Cypher) still runs with **Docker** on my laptop. The **cloud** site is the **enterprise CSPM UI** on **fixture snapshots** (not a live account scan): dashboard, trust graph, attack paths, inventory, findings — **`aws`** lab (~8 assets) and **`enterprise`** (~500) switchable by **admin**. Viewers are read-only. See [docs/FEATURES-ADDED.md](docs/FEATURES-ADDED.md).
 
 ---
 
@@ -20,7 +20,7 @@ The full local demo (Postgres, Neo4j, unconstrained SQL/Cypher) still runs with 
 
 | Item | Value |
 |------|--------|
-| **Website** | https://d3f0kl0ip7rmi4.cloudfront.net/ |
+| **Website** | https://d3fevtzjgddlk7.cloudfront.net/ |
 | **Login username** | `demo@nandana.sandbox` |
 | **Login password** | Stored in `infra/terraform.tfvars` → `demo_user_password` (not committed to git) |
 | **AWS account** | `838410855943` |
