@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 
+import { AssetDetailDrawer } from "@/components/assets/AssetDetailDrawer";
 import { DataTable, type Column } from "@/components/DataTable";
+import { downloadCsv } from "@/lib/csvExport";
 import { FilterChip } from "@/components/FilterChip";
 import { SortSelect } from "@/components/SortSelect";
 import { assetRouteId, getAssetFacets, getAssets, type Asset, type AssetSort } from "@/lib/api";
@@ -11,7 +13,7 @@ import { ASSET_CATEGORIES, type AssetCategory } from "@/lib/filters";
 const PAGE = 50;
 
 export function AssetsPage() {
-  const navigate = useNavigate();
+  const [drawerId, setDrawerId] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
 
   const category = (searchParams.get("category") ?? "all") as AssetCategory;
@@ -162,6 +164,27 @@ export function AssetsPage() {
         <span className="text-sm text-[var(--muted)]">
           {total} matching {total === 1 ? "asset" : "assets"}
         </span>
+        <button
+          type="button"
+          className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+          disabled={!query.data?.items.length}
+          onClick={() =>
+            query.data &&
+            downloadCsv(
+              "assets-export.csv",
+              query.data.items.map((a) => ({
+                asset_id: a.asset_id,
+                name: a.display_name ?? a.canonical_key,
+                type: a.resource_type ?? "",
+                cloud: a.cloud ?? "",
+                region: a.region ?? "",
+                exposed: a.is_internet_exposed ?? "",
+              })),
+            )
+          }
+        >
+          Export CSV (page)
+        </button>
       </div>
 
       {query.isLoading ? <p className="text-sm text-[var(--muted)]">Loading inventory…</p> : null}
@@ -169,9 +192,10 @@ export function AssetsPage() {
         <DataTable
           columns={columns}
           rows={query.data.items}
-          onRowClick={(row) => navigate(`/assets/${assetRouteId(row)}`)}
+          onRowClick={(row) => setDrawerId(assetRouteId(row))}
         />
       ) : null}
+      {drawerId ? <AssetDetailDrawer assetId={drawerId} onClose={() => setDrawerId(null)} /> : null}
 
       {total > PAGE ? (
         <div className="flex items-center gap-2 text-sm">

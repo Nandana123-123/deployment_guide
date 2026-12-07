@@ -155,18 +155,48 @@ def main() -> None:
         f["fingerprint"]: _finding_path(f["fingerprint"], f) for f in findings if f["source"] == "toxic-combo"
     }
 
+    graph_nodes = fixture.get("nodes") or []
+    graph_edges = fixture.get("edges") or []
+    nodes_by_id = {n["node_id"]: n for n in graph_nodes if n.get("node_id")}
+
+    api_dir = Path(__file__).resolve().parents[1] / "lambda" / "api"
+    if str(api_dir) not in sys.path:
+        sys.path.insert(0, str(api_dir))
+    from graph_lib import normalized_preview_for_asset  # noqa: WPS433
+
+    normalized_by_asset: dict[str, dict] = {}
+    for asset in assets:
+        aid = asset.get("asset_id")
+        if aid:
+            normalized_by_asset[str(aid)] = normalized_preview_for_asset(asset, nodes_by_id, graph_edges)
+
     snapshot = {
         "fixture_id": args.fixture_id,
         "fixture": args.fixture if not args.fixture_key else args.fixture_key,
+        "tenant_id": str(tenant_id),
         "synthetic": True,
         "assets": assets,
         "assets_facets": _assets_facets(assets),
         "findings": findings,
         "finding_paths": finding_paths,
-        "normalized_by_asset": {},
+        "normalized_by_asset": normalized_by_asset,
+        "graph_nodes": graph_nodes,
+        "graph_edges": graph_edges,
         "graph_schema": {
             "node_kinds": ["account", "identity", "resource", "network", "external"],
-            "edge_kinds": ["owns", "exposes", "can_read", "can_write", "can_admin", "allows_ingress"],
+            "edge_kinds": [
+                "owns",
+                "in_subnet",
+                "has_sg",
+                "attached_to",
+                "allows_ingress",
+                "exposes",
+                "can_read",
+                "can_write",
+                "can_admin",
+                "deploys",
+                "serves",
+            ],
         },
     }
 

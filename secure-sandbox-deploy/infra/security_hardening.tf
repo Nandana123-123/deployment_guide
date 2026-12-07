@@ -5,3 +5,8 @@ resource "random_password" "origin_verify" {
   special          = true
   override_special = "-_"
 }
+
+resource "random_password" "csrf_hmac" {
+  length           = 32
+  special          = false
+}

@@ -76,6 +76,19 @@ if ($AdminUser -and $AdminPass -and $ClientId) {
     $ah = @{ Authorization = "Bearer $adminTok" }
     Assert-Status "admin GET /api/me" 200 (Invoke-Status "$SiteUrl/api/me" $ah)
     Assert-Status "admin GET /api/assets" 200 (Invoke-Status "$SiteUrl/api/assets" $ah)
+    Assert-Status "admin GET /api/learn/inventory/fixtures" 200 (Invoke-Status "$SiteUrl/api/learn/inventory/fixtures" $ah)
+    $learnInv = "$SiteUrl/api/learn/inventory?fixture=aws&preview_limit=25"
+    Assert-Status "admin GET /api/learn/inventory" 200 (Invoke-Status $learnInv $ah)
+    $nodeId = [uri]::EscapeDataString("arn:aws:ec2:ap-south-1:123456789012:instance/upload-bastion-000")
+    $graphUrl = "$SiteUrl/api/graph/nodes/$nodeId/neighborhood?depth=2"
+    $gCode = Invoke-Status $graphUrl $ah
+    if ($gCode -eq 200) {
+        Write-Host "PASS  admin GET graph neighborhood (HTTP $gCode)"
+    } else {
+        Write-Host "NOTE  graph neighborhood HTTP $gCode (use enterprise fixture for this node; should still be JSON not HTML)"
+        if ($gCode -ge 500) { $script:fail++ }
+    }
+    Assert-Status "admin GET /api/security/overview" 200 (Invoke-Status "$SiteUrl/api/security/overview" $ah)
     try {
         $body = '{"fixture_id":"aws"}'
         Invoke-RestMethod -Method POST -Uri "$SiteUrl/api/admin/active-fixture" -Headers $ah -ContentType "application/json" -Body $body | Out-Null

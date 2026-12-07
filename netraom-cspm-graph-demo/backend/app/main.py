@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
 
@@ -29,7 +30,12 @@ from app.learn_postgres import postgres_sample, postgres_schema, run_select_sql,
 from app.learn_sql_templates import SQL_TEMPLATES
 from app.neo4j_client import Neo4jClient
 
-app = FastAPI(title="CSPM Trust Graph Demo", version="0.1.0")
+import os
+
+_ENV = os.environ.get("CSPM_ENV", "development")
+_DOCS = None if _ENV == "production" else "/docs"
+
+app = FastAPI(title="CSPM Trust Graph Demo", version="0.1.0", docs_url=_DOCS, redoc_url=_DOCS)
 
 # Teaching labs (UI + markdown docs); omitted from /docs and /openapi.json.
 learn_router = APIRouter(prefix="/learn", include_in_schema=False)
@@ -72,6 +78,8 @@ FIXTURE_MAP = {
     "enterprise": "enterprise",
 }
 
+_ACTIVE_DEMO_FIXTURE = "aws"
+
 
 def _run_detection(
     db: Session,
@@ -112,6 +120,20 @@ def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+@app.get("/me")
+def me_local() -> dict[str, Any]:
+    return {"username": "local-dev", "groups": ["admin"], "role": "admin"}
+
+
+@app.get("/fixtures")
+def fixtures_manifest() -> dict[str, Any]:
+    return {
+        "fixtures": [{"id": k} for k in FIXTURE_MAP],
+        "default_fixture": "aws",
+        "active_fixture": _ACTIVE_DEMO_FIXTURE,
+    }
+
+
 @app.post("/demo/reset")
 def demo_reset(db: Session = Depends(get_db)) -> dict[str, str]:
     neo = neo4j_client()
@@ -124,11 +146,13 @@ def demo_reset(db: Session = Depends(get_db)) -> dict[str, str]:
 
 @app.post("/demo/load")
 def demo_load(body: LoadRequest, db: Session = Depends(get_db)) -> dict[str, Any]:
+    global _ACTIVE_DEMO_FIXTURE
     neo = neo4j_client()
     demo_reset(db)
     key = body.fixture.lower()
     if key not in FIXTURE_MAP:
         raise HTTPException(400, f"fixture must be one of {list(FIXTURE_MAP)}")
+    _ACTIVE_DEMO_FIXTURE = key
 
     all_nodes: list = []
     all_edges: list = []
@@ -544,6 +568,231 @@ def learn_cypher(body: CypherLabRequest) -> dict[str, Any]:
 
 
 app.include_router(learn_router)
+
+
+def _local_posture_with_areas(findings: list[FindingRow], *, asset_count: int | None = None) -> dict[str, Any]:
+    posture = _local_posture(findings, asset_count=asset_count)
+    try:
+        import sys
+        from pathlib import Path
+
+        sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "secure-sandbox-deploy" / "lambda" / "api"))
+        from security_simulate import simulate  # noqa: WPS433
+
+        posture["area_scores"] = simulate(int(posture["score"]), [])["areas"]
+    except Exception:  # noqa: BLE001
+        posture["area_scores"] = []
+    return posture
+
+
+def _local_posture(findings: list[FindingRow], *, asset_count: int | None = None) -> dict[str, Any]:
+    import math
+
+    weights = {"critical": 12, "high": 6, "medium": 3, "low": 1, "info": 0}
+    counts: dict[str, int] = {}
+    penalty = 0
+    for row in findings:
+        sev = (row.severity or "info").lower()
+        counts[sev] = counts.get(sev, 0) + 1
+        penalty += weights.get(sev, 0)
+    if not findings:
+        return {"score": 100, "grade": "A", "penalty_points": 0, "critical": 0, "high": 0, "medium": 0, "low": 0}
+    n = len(findings)
+    ch = counts.get("critical", 0) + counts.get("high", 0)
+    med = counts.get("medium", 0)
+    assets = asset_count if asset_count and asset_count > 0 else max(n, 1)
+    density = n / assets
+    risk_pts = (
+        8 * math.log1p(ch)
+        + 4 * math.log1p(med)
+        + 2 * math.log1p(n)
+        + 3 * math.log1p(max(0, density - 0.5))
+    )
+    score = max(0, min(100, round(100 - risk_pts)))
+    details = [
+        {"factor": "Critical & high findings", "impact": -round(8 * math.log1p(ch)), "detail": f"{ch} critical/high"},
+        {"factor": "Medium findings", "impact": -round(4 * math.log1p(med)), "detail": f"{med} medium"},
+        {"factor": "Total open findings", "impact": -round(2 * math.log1p(n)), "detail": f"{n} findings"},
+        {
+            "factor": "Finding density per asset",
+            "impact": -round(3 * math.log1p(max(0, density - 0.5))),
+            "detail": f"{density:.2f} per asset",
+        },
+    ]
+    grade = "A" if score >= 90 else "B" if score >= 75 else "C" if score >= 60 else "D" if score >= 40 else "F"
+    return {
+        "score": score,
+        "grade": grade,
+        "penalty_points": penalty,
+        "critical": counts.get("critical", 0),
+        "high": counts.get("high", 0),
+        "medium": counts.get("medium", 0),
+        "low": counts.get("low", 0),
+        "breakdown": details,
+    }
+
+
+@app.get("/security/overview")
+def security_overview_local(db: Session = Depends(get_db)) -> dict[str, Any]:
+    """Local Docker stack: findings-backed security summary (no Cognito)."""
+    findings = db.query(FindingRow).filter(FindingRow.tenant_id == DEMO_TENANT_ID).all()
+    asset_count = db.query(AssetRow).filter(AssetRow.tenant_id == DEMO_TENANT_ID).count()
+    by_sev: dict[str, int] = {}
+    for row in findings:
+        by_sev[row.severity] = by_sev.get(row.severity, 0) + 1
+    return {
+        "status": "local-dev",
+        "role": "admin",
+        "active_fixture": _ACTIVE_DEMO_FIXTURE,
+        "asset_count": asset_count,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "posture": _local_posture_with_areas(findings, asset_count=asset_count),
+        "controls_summary": {"active": 3, "total": 5},
+        "aggregates": {
+            "total_events": 0,
+            "successful_logins": 0,
+            "failed_logins": 0,
+            "suspicious_activities": 0,
+            "blocked_requests": 0,
+            "detected_vulnerabilities": len(findings),
+            "vulnerabilities_by_severity": by_sev,
+            "unauthorized_api_4xx": 0,
+            "events_by_day": [],
+            "severity_distribution": {},
+            "top_event_types": [],
+        },
+        "metrics": {"api_traffic": []},
+    }
+
+
+@app.get("/security/events")
+def security_events_local() -> dict[str, Any]:
+    return {"items": [], "total": 0}
+
+
+@app.get("/security/controls")
+def security_controls_local() -> dict[str, Any]:
+    controls = [
+        {"id": "local_api", "name": "Local API (no auth)", "status": "optional", "detail": "Docker lab only."},
+        {"id": "sql_lab", "name": "Read-only SQL lab", "status": "active", "detail": "SELECT-only queries in Learn."},
+        {"id": "synthetic", "name": "Synthetic data only", "status": "active", "detail": "No customer cloud credentials."},
+    ]
+    return {
+        "controls": controls,
+        "active_count": sum(1 for c in controls if c["status"] == "active"),
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+@app.get("/security/my-activity")
+def security_my_activity_local() -> dict[str, Any]:
+    return {"username": "local", "items": [], "total": 0}
+
+
+@app.get("/security/csrf")
+def security_csrf_local() -> dict[str, Any]:
+    return {"token": "local-dev-csrf", "usage": "CSRF enforced on cloud deploy only."}
+
+
+@app.get("/security/control-health")
+def security_control_health_local() -> dict[str, Any]:
+    return {
+        "status": "pass",
+        "passing": 3,
+        "failing": 0,
+        "checks": [
+            {"id": "synthetic", "name": "Synthetic data only", "status": "pass", "detail": "Local lab"},
+            {"id": "sql_lab", "name": "SQL lab SELECT-only", "status": "pass", "detail": "Learn routes"},
+            {"id": "honeytokens", "name": "Honeytoken decoys", "status": "pass", "detail": "Cloud Lambda"},
+        ],
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+@app.get("/security/alerts")
+def security_alerts_local() -> dict[str, Any]:
+    return {"items": [], "total": 0, "generated_at": datetime.now(timezone.utc).isoformat()}
+
+
+_LOCAL_TRIAGE: dict[str, dict[str, Any]] = {}
+
+
+@app.get("/findings/triage")
+def findings_triage_local() -> dict[str, Any]:
+    return {"items": _LOCAL_TRIAGE, "updated_at": None}
+
+
+@app.post("/security/simulate")
+def security_simulate_local(body: dict[str, Any], db: Session = Depends(get_db)) -> dict[str, Any]:
+    import sys
+
+    sys.path.insert(0, str(__import__("pathlib").Path(__file__).resolve().parents[3] / "secure-sandbox-deploy" / "lambda" / "api"))
+    from security_simulate import simulate  # noqa: WPS433
+
+    findings = db.query(FindingRow).filter(FindingRow.tenant_id == DEMO_TENANT_ID).all()
+    posture = _local_posture(findings, asset_count=db.query(AssetRow).filter(AssetRow.tenant_id == DEMO_TENANT_ID).count())
+    fix_ids = body.get("fix_ids") or []
+    return simulate(int(posture["score"]), [str(x) for x in fix_ids if x])
+
+
+@app.get("/security/posture-history")
+def security_posture_history_local(db: Session = Depends(get_db)) -> dict[str, Any]:
+    from datetime import date, timedelta
+
+    findings = db.query(FindingRow).filter(FindingRow.tenant_id == DEMO_TENANT_ID).all()
+    score = int(_local_posture(findings)["score"])
+    series = []
+    for i in range(6, -1, -1):
+        d = date.today() - timedelta(days=i)
+        series.append(
+            {
+                "date": d.isoformat(),
+                "label": "Today" if i == 0 else f"-{i}d",
+                "score": max(0, score - i * 2),
+            }
+        )
+    series[-1]["score"] = score
+    return {"fixture_id": _ACTIVE_DEMO_FIXTURE, "series": series}
+
+
+@app.get("/security/heartbeat")
+def security_heartbeat_local() -> dict[str, Any]:
+    cells = []
+    for i in range(47, -1, -1):
+        status = "fail" if i == 27 else "warn" if i % 9 == 0 and i else "pass"
+        cells.append(
+            {
+                "status": status,
+                "minutes_ago": i * 5,
+                "ts": datetime.now(timezone.utc).isoformat(),
+                "label": "now" if i == 0 else f"{i * 5} min ago",
+            }
+        )
+    return {"cells": cells, "interval_minutes": 5}
+
+
+@app.get("/security/identities")
+def security_identities_local() -> dict[str, Any]:
+    return {
+        "items": [
+            {"id": "viewer-user", "name": "viewer-user", "type": "Cognito user (viewer)", "risk": "low", "reaches": 3, "detail": "Read-only snapshot access."},
+            {"id": "admin-user", "name": "admin-user", "type": "Cognito user (admin)", "risk": "high", "reaches": 41, "detail": "Fixture switch + audit log."},
+        ]
+    }
+
+
+@app.get("/security/digest")
+def security_digest_local(db: Session = Depends(get_db)) -> dict[str, Any]:
+    findings = db.query(FindingRow).filter(FindingRow.tenant_id == DEMO_TENANT_ID).all()
+    score = int(_local_posture(findings)["score"])
+    return {
+        "summary": f"Local lab: {len(findings)} open findings, posture {score}.",
+        "score_delta": 3,
+        "score_now": score,
+        "score_week_ago": max(0, score - 3),
+        "open_findings": len(findings),
+        "top_fixes": [{"id": "s3_public", "title": "Close public S3 bucket access", "points": 12}],
+    }
 
 
 def _finding_dict(row: FindingRow, node_assets: dict[str, dict[str, Any]]) -> dict[str, Any]:

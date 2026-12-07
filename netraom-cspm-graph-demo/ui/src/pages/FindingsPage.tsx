@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
+import { FindingsRiskSummary } from "@/components/FindingsRiskSummary";
 import { GraphCanvas } from "@/components/GraphCanvas";
 import { DataTable, type Column } from "@/components/DataTable";
 import { FilterChip } from "@/components/FilterChip";
@@ -16,6 +17,7 @@ import {
   type Finding,
   type FindingSort,
 } from "@/lib/api";
+import { downloadCsv } from "@/lib/csvExport";
 import { SEVERITY_FILTERS } from "@/lib/filters";
 
 const PAGE = 50;
@@ -112,6 +114,7 @@ export function FindingsPage() {
 
   return (
     <div className="space-y-5">
+      <FindingsRiskSummary />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Findings & alerts</h1>
@@ -183,12 +186,35 @@ export function FindingsPage() {
         ) : null}
       </div>
 
-      <input
-        className="w-full max-w-md rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm"
-        placeholder="Search alert title or rule…"
-        value={q}
-        onChange={(e) => patchParams({ q: e.target.value || null })}
-      />
+      <div className="flex flex-wrap gap-2">
+        <input
+          className="min-w-[240px] flex-1 max-w-md rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-2 text-sm"
+          placeholder="Search alert title or rule…"
+          data-global-search="true"
+          value={q}
+          onChange={(e) => patchParams({ q: e.target.value || null })}
+        />
+        <button
+          type="button"
+          className="rounded-lg border border-[var(--border)] px-3 py-2 text-sm"
+          disabled={!listQuery.data?.items.length}
+          onClick={() =>
+            listQuery.data &&
+            downloadCsv(
+              `findings-${tab}.csv`,
+              listQuery.data.items.map((f) => ({
+                fingerprint: f.fingerprint,
+                severity: f.severity,
+                rule_id: f.rule_id,
+                title: f.title,
+                source: f.source,
+              })),
+            )
+          }
+        >
+          Export CSV (page)
+        </button>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <div>

@@ -215,6 +215,7 @@ export function getFindingPath(fingerprint: string) {
     node_ids: string[];
     edges: GraphEdge[];
     nodes: GraphNode[];
+    path_edges?: GraphEdge[];
     related_assets: Asset[];
   }>(`/findings/${encodeURIComponent(fingerprint)}/path`);
 }
@@ -272,6 +273,244 @@ export type CypherLabResult = {
 
 export function getLearnStats() {
   return request<LearnStats>("/learn/stats");
+}
+
+export type SecurityPosture = {
+  score: number;
+  grade: string;
+  penalty_points: number;
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  breakdown?: { factor: string; impact: number; detail: string }[];
+  area_scores?: AreaScore[];
+};
+
+export type SecurityControl = {
+  id: string;
+  name: string;
+  status: "active" | "inactive" | "disabled" | "optional";
+  detail: string;
+  frameworks?: string[];
+  owner?: string;
+  rollout?: "live" | "partial" | "planned" | string;
+  rollout_note?: string;
+};
+
+export type AreaScore = { id: string; label: string; value: number };
+
+export type SimulateFix = {
+  id: string;
+  title: string;
+  severity: string;
+  points: number;
+  area: string;
+  effort?: number;
+};
+
+export type SimulateResult = {
+  base_score: number;
+  projected_score: number;
+  grade: string;
+  applied_fixes: string[];
+  points_gained: number;
+  areas: AreaScore[];
+  fixes: SimulateFix[];
+  fixture_id?: string;
+};
+
+export type SecurityIdentity = {
+  id: string;
+  name: string;
+  type: string;
+  risk: string;
+  reaches: number;
+  detail: string;
+};
+
+export type WeeklyDigest = {
+  summary: string;
+  score_delta: number;
+  score_now: number;
+  score_week_ago: number;
+  open_findings: number;
+  top_fixes: { id: string; title: string; points: number }[];
+};
+
+export type ControlHealth = {
+  status: string;
+  passing: number;
+  failing: number;
+  checks: { id: string; name: string; status: string; detail: string }[];
+  generated_at: string;
+};
+
+export type FixturesManifest = {
+  fixtures: { id: string; label?: string }[];
+  active_fixture?: string;
+  default_fixture?: string;
+};
+
+export function getFixturesManifest() {
+  return request<FixturesManifest>("/fixtures");
+}
+
+export type MeResponse = {
+  username?: string;
+  groups: string[];
+  role: "admin" | "viewer" | string;
+};
+
+export function getMe() {
+  return request<MeResponse>("/me");
+}
+
+export type SecurityOverview = {
+  status: string;
+  role: string;
+  generated_at: string;
+  active_fixture?: string;
+  asset_count?: number;
+  posture?: SecurityPosture;
+  controls_summary?: { active: number; total: number };
+  aggregates: {
+    total_events: number;
+    successful_logins: number;
+    failed_logins: number;
+    suspicious_activities: number;
+    blocked_requests: number;
+    detected_vulnerabilities: number;
+    vulnerabilities_by_severity: Record<string, number>;
+    unauthorized_api_4xx: number;
+    events_by_day: { date: string; count: number }[];
+    severity_distribution: Record<string, number>;
+    top_event_types: { event_type: string; count: number }[];
+  };
+  metrics: {
+    api_traffic: { ts: string; value: number }[];
+    waf_blocked_total?: number;
+    metrics_series?: {
+      api_4xx?: { ts: string; value: number }[];
+      api_5xx?: { ts: string; value: number }[];
+      lambda_invocations?: { ts: string; value: number }[];
+      waf_blocked?: { ts: string; value: number }[];
+    };
+  };
+};
+
+export type SecurityEvent = {
+  ts: string;
+  event_type: string;
+  severity: string;
+  username?: string;
+  detail?: string;
+};
+
+export function getSecurityOverview(since = "7d", fixture?: string) {
+  return request<SecurityOverview>(`/security/overview${qs({ since, fixture })}`);
+}
+
+export function getSecurityControls() {
+  return request<{
+    controls: SecurityControl[];
+    active_count: number;
+    generated_at: string;
+  }>("/security/controls");
+}
+
+export function getSecurityControlHealth() {
+  return request<ControlHealth>("/security/control-health");
+}
+
+export function getSecurityAlerts(since = "7d", limit = 30) {
+  return request<{ items: SecurityEvent[]; total: number; generated_at: string }>(
+    `/security/alerts${qs({ since, limit })}`,
+  );
+}
+
+export type FindingTriageState = {
+  items: Record<string, { status: string; note?: string; updated_at?: string; updated_by?: string }>;
+  updated_at?: string | null;
+};
+
+export function getFindingTriage() {
+  return request<FindingTriageState>("/findings/triage");
+}
+
+export function postSecuritySimulate(fixture: string, fixIds: string[]) {
+  return request<SimulateResult>(`/security/simulate${qs({ fixture })}`, {
+    method: "POST",
+    body: JSON.stringify({ fix_ids: fixIds }),
+  });
+}
+
+export function getPostureHistory(fixture: string) {
+  return request<{ fixture_id: string; series: { date: string; label: string; score: number }[] }>(
+    `/security/posture-history${qs({ fixture })}`,
+  );
+}
+
+export function getSecurityHeartbeat() {
+  return request<{ cells: { status: string; label: string; ts: string }[]; interval_minutes: number }>(
+    "/security/heartbeat",
+  );
+}
+
+export function getSecurityIdentities() {
+  return request<{ items: SecurityIdentity[] }>("/security/identities");
+}
+
+export function getWeeklyDigest(fixture?: string) {
+  return request<WeeklyDigest>(`/security/digest${qs({ fixture })}`);
+}
+
+export function getControlEvidence(controlId: string) {
+  return request<{ sha256: string; generated_at: string; checks: unknown[]; evidence_id: string }>(
+    `/security/controls/${encodeURIComponent(controlId)}/evidence`,
+  );
+}
+
+export function updateFindingTriage(
+  fingerprint: string,
+  body: { status: string; note?: string },
+) {
+  return request<FindingTriageState>(`/findings/triage/${encodeURIComponent(fingerprint)}`, {
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+}
+
+export function getSecurityUsage() {
+  return request<{
+    requests_this_minute: number;
+    limit_per_minute: number;
+    window: string;
+  }>("/security/usage");
+}
+
+export function getMySecurityActivity(since = "30d") {
+  return request<{ username: string; items: SecurityEvent[]; total: number }>(
+    `/security/my-activity${qs({ since })}`,
+  );
+}
+
+export function getSecurityEvents(params?: {
+  since?: string;
+  limit?: number;
+  severity?: string;
+  event_type?: string;
+  q?: string;
+}) {
+  return request<{ items: SecurityEvent[]; total: number }>(
+    `/security/events${qs({
+      since: params?.since,
+      limit: params?.limit,
+      severity: params?.severity,
+      event_type: params?.event_type,
+      q: params?.q,
+    })}`,
+  );
 }
 
 export type InventoryFixtureId = "aws" | "gcp" | "both" | "enterprise";

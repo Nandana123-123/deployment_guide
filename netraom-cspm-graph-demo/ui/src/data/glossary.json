@@ -1,0 +1,9 @@
+{
+  "CSRF": "A check that stops other websites from making changes for you.",
+  "MFA": "Multi-factor authentication — something you know plus something you have.",
+  "Honeytoken": "A fake decoy asset; touching it raises an alert.",
+  "Step-up": "Asking you to sign in again before a sensitive action.",
+  "Posture score": "A 0–100 summary of risk from open findings (higher is better).",
+  "Blast radius": "How many resources an identity could reach if stolen.",
+  "WAF": "Web application firewall — blocks bad traffic at the edge."
+}

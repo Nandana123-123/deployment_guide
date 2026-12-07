@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install test deps
+        run: pip install pytest boto3
+      - name: Run Lambda unit tests
+        working-directory: secure-sandbox-deploy/tests
+        env:
+          CSRF_HMAC_SECRET: ci-test-secret
+        run: python -m pytest -q
+
+  ui-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Build UI
+        working-directory: netraom-cspm-graph-demo/ui
+        run: |
+          npm ci
+          npm run build

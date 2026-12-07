@@ -1,0 +1,14 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /netraom-cspm-graph-demo/ui
+    schedule:
+      interval: weekly
+  - package-ecosystem: pip
+    directory: /secure-sandbox-deploy/lambda/api
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -36,6 +36,13 @@ resource "aws_cognito_user_pool" "main" {
     required            = true
     mutable             = true
   }
+
+  dynamic "user_pool_add_ons" {
+    for_each = var.enable_cognito_advanced_security ? [1] : []
+    content {
+      advanced_security_mode = "AUDIT"
+    }
+  }
 }
 
 resource "aws_cognito_user_pool_client" "spa" {

@@ -6,7 +6,7 @@ import re
 import sys
 from pathlib import Path
 
-HEADER = '''import { getAccessToken } from "./auth";
+HEADER = '''import { getAccessToken, getCsrfToken } from "./auth";
 
 const API = import.meta.env.VITE_API_URL ?? "/api";
 
@@ -15,22 +15,41 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!token) {
     throw new Error("Not signed in");
   }
+  const method = (init?.method ?? "GET").toUpperCase();
   const res = await fetch(`${API}${path}`, {
     ...init,
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,
+      ...(method !== "GET" && method !== "HEAD"
+        ? { "X-CSRF-Token": getCsrfToken() ?? "" }
+        : {}),
       ...init?.headers,
     },
   });
   if (res.status === 401 || res.status === 403) {
     throw new Error("Unauthorized");
   }
+  const text = await res.text();
+  if (text.trimStart().startsWith("<")) {
+    throw new Error(
+      "API returned HTML instead of JSON (usually an outdated deploy or cache). Hard-refresh or run deploy.ps1 -Action up.",
+    );
+  }
   if (!res.ok) {
-    const text = await res.text();
+    try {
+      const errBody = JSON.parse(text) as { error?: string; message?: string };
+      throw new Error(errBody.error ?? errBody.message ?? text.slice(0, 200));
+    } catch (e) {
+      if (e instanceof Error && e.message !== text.slice(0, 200)) throw e;
+    }
     throw new Error(text.slice(0, 200) || res.statusText);
   }
-  return res.json() as Promise<T>;
+  try {
+    return JSON.parse(text) as T;
+  } catch {
+    throw new Error(`Invalid JSON from API: ${text.slice(0, 120)}`);
+  }
 }
 '''
 

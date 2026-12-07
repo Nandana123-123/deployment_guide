@@ -1,44 +1,54 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { getAssets, getFindings, loadDemo, type DemoFixture } from "@/lib/api";
+import { DashboardChartsRow } from "@/components/dashboard/DashboardChartsRow";
+import { EnterpriseKpiSection } from "@/components/dashboard/EnterpriseKpiSection";
+import { WeeklyDigestCard } from "@/components/dashboard/WeeklyDigestCard";
+import { WhatChangedCard } from "@/components/dashboard/WhatChangedCard";
+import { DashboardSecurityBanner } from "@/components/DashboardSecurityBanner";
+import { FindingsRiskSummary } from "@/components/FindingsRiskSummary";
+import { RecentSecurityActivity } from "@/components/security/RecentSecurityActivity";
+import {
+  applyLoadResultToDashboardCache,
+  DASHBOARD_CSPM_KEY,
+  DASHBOARD_COMBO_KEY,
+  refreshDashboardQueries,
+} from "@/lib/dashboardCache";
+import { getFindings, getMe, loadDemo, type DemoFixture } from "@/lib/api";
 
 export function DashboardPage() {
   const qc = useQueryClient();
-  const assets = useQuery({ queryKey: ["assets", "summary"], queryFn: () => getAssets({ limit: 1, offset: 0 }) });
+  const me = useQuery({ queryKey: ["me"], queryFn: getMe, retry: 0 });
+
+  useQuery({ queryKey: [...DASHBOARD_CSPM_KEY], queryFn: () => getFindings({ source: "cspm", limit: 1, offset: 0 }) });
+  useQuery({
+    queryKey: [...DASHBOARD_COMBO_KEY],
+    queryFn: () => getFindings({ source: "toxic-combo", limit: 1, offset: 0 }),
+  });
 
   const load = useMutation({
     mutationFn: (fixture: DemoFixture) => loadDemo(fixture),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ["assets"] });
-      qc.invalidateQueries({ queryKey: ["asset-facets"] });
-      qc.invalidateQueries({ queryKey: ["findings"] });
-      qc.invalidateQueries({ queryKey: ["finding-facets"] });
-      qc.invalidateQueries({ queryKey: ["learn-stats"] });
+    onSuccess: async (data) => {
+      applyLoadResultToDashboardCache(qc, data);
+      await refreshDashboardQueries(qc);
     },
   });
 
-  const misQuery = useQuery({
-    queryKey: ["findings-count-cspm"],
-    queryFn: () => getFindings({ source: "cspm", limit: 1, offset: 0 }),
-  });
-  const comboQuery = useQuery({
-    queryKey: ["findings-count-combo"],
-    queryFn: () => getFindings({ source: "toxic-combo", limit: 1, offset: 0 }),
-  });
-  const mis = misQuery.data?.total ?? 0;
-  const combo = comboQuery.data?.total ?? 0;
-
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">CSPM Trust Graph</h1>
-      <p className="max-w-2xl text-[var(--muted)]">
-        Enterprise CSPM scenarios: public API Gateway without auth, internet-facing ALB/NLB, public RDS,
-        SSH paths to writable storage, and ~500-asset estate with repeated toxic combinations.
+      <h1 className="text-2xl font-semibold">Security Dashboard</h1>
+      <p className="text-sm text-[var(--muted)]">
+        Cloud security posture overview — all metrics from the active API snapshot.
       </p>
-      <div className="flex flex-wrap gap-3">
+      <DashboardSecurityBanner />
+      <WhatChangedCard />
+      <WeeklyDigestCard />
+      <p className="max-w-2xl text-sm text-[var(--muted)]">
+        Load the AWS lab or enterprise estate (local Docker). On cloud deploy, only admins can switch datasets.
+      </p>
+      <motionRow className="flex flex-wrap gap-3">
         <button
           type="button"
-          className="rounded-lg bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+          className="rounded-lg bg-cyan-500 px-4 py-2 text-sm font-medium text-slate-900 disabled:opacity-50"
           disabled={load.isPending}
           onClick={() => load.mutate("enterprise")}
         >
@@ -60,30 +70,25 @@ export function DashboardPage() {
         >
           AWS + GCP lab
         </button>
-      </div>
-      {load.isPending ? (
-        <p className="text-sm text-[var(--muted)]">Loading graph and running detections…</p>
+      </motionRow>
+      {load.isPending ? <p className="text-sm text-[var(--muted)]">Loading graph and running detections…</p> : null}
+      {load.isError ? (
+        <p className="text-sm text-red-400">{load.error instanceof Error ? load.error.message : "Load failed"}</p>
       ) : null}
       {load.data ? (
         <p className="text-sm text-emerald-400">
-          Loaded {load.data.assets} assets — {load.data.misconfig_findings} misconfigs,{" "}
-          {load.data.combo_findings} toxic combos ({load.data.nodes} graph nodes).
+          Loaded {load.data.assets} assets — {load.data.misconfig_findings} misconfigs, {load.data.combo_findings}{" "}
+          toxic combos ({load.data.nodes} graph nodes).
         </p>
       ) : null}
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Stat label="Assets" value={assets.data?.total ?? "—"} />
-        <Stat label="Misconfigurations" value={mis} />
-        <Stat label="Toxic combinations" value={combo} />
-      </div>
+      <EnterpriseKpiSection />
+      <FindingsRiskSummary />
+      <DashboardChartsRow />
+      <RecentSecurityActivity isAdmin={me.data?.role === "admin"} />
     </div>
   );
 }
 
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <div className="rounded-xl border border-[var(--border)] bg-[var(--card)] p-4">
-      <div className="text-sm text-[var(--muted)]">{label}</div>
-      <div className="mt-1 text-3xl font-semibold">{value}</div>
-    </div>
-  );
+function motionRow({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <div className={className}>{children}</div>;
 }

@@ -32,6 +32,8 @@ function Build-Ui {
     Copy-Item -Force "$PSScriptRoot\ui-overlay\src\main.tsx" "$buildDir\src\main.tsx"
     New-Item -ItemType Directory -Force -Path "$buildDir\src\components" | Out-Null
     Copy-Item -Force "$PSScriptRoot\ui-overlay\src\components\LoginGate.tsx" "$buildDir\src\components\LoginGate.tsx"
+    Copy-Item -Force "$PSScriptRoot\ui-overlay\src\components\SessionIdleGuard.tsx" "$buildDir\src\components\SessionIdleGuard.tsx"
+    Copy-Item -Force "$PSScriptRoot\ui-overlay\src\components\StepUpDialog.tsx" "$buildDir\src\components\StepUpDialog.tsx"
     Copy-Item -Force "$PSScriptRoot\ui-overlay\src\lib\auth.ts" "$buildDir\src\lib\auth.ts"
     Copy-Item -Force "$PSScriptRoot\ui-overlay\src\pages\DashboardPage.tsx" "$buildDir\src\pages\DashboardPage.tsx"
     python "$PSScriptRoot\scripts\patch_api.py" "$buildDir\src\lib\api.ts" "$buildDir\src\lib\api.ts"
@@ -96,6 +98,24 @@ switch ($Action) {
         if (Get-Command tflint -ErrorAction SilentlyContinue) { tflint --chdir=$InfraDir }
         if (Get-Command checkov -ErrorAction SilentlyContinue) { checkov -d $InfraDir --quiet }
         python "$PSScriptRoot\scripts\scan_secrets.py"
+        $demoUi = if (Test-Path "$PSScriptRoot\..\netraom-cspm-graph-demo\ui") {
+            (Resolve-Path "$PSScriptRoot\..\netraom-cspm-graph-demo\ui").Path
+        } else { $null }
+        if ($demoUi) {
+            Push-Location $demoUi
+            if (Test-Path package-lock.json) {
+                Write-Host "npm audit (high+)..."
+                npm audit --audit-level=high 2>&1
+            }
+            Pop-Location
+        }
+        $backend = Join-Path (Split-Path $PSScriptRoot -Parent) "netraom-cspm-graph-demo\backend"
+        if (Test-Path $backend) {
+            if (Get-Command pip-audit -ErrorAction SilentlyContinue) {
+                Write-Host "pip-audit (backend)..."
+                pip-audit 2>&1
+            }
+        }
     }
     "test-auth" {
         $site = Get-TofuOutput "site_url"
@@ -113,6 +133,12 @@ switch ($Action) {
         }
     }
     "test-all" {
+        Write-Host "=== Python unit tests (Lambda security modules) ==="
+        Push-Location "$PSScriptRoot\tests"
+        python -m pytest -q
+        if ($LASTEXITCODE -ne 0) { throw "pytest failed" }
+        Pop-Location
+        Write-Host ""
         Write-Host "=== Security proof (for lab / judges) ==="
         & $PSCommandPath -Action test-auth
         & $PSCommandPath -Action test-api-bypass

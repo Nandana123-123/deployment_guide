@@ -21,7 +21,7 @@ Monorepo for the **netraom cloud deploy lab**: OpenTofu infrastructure, Lambda A
    .\deploy.ps1 -Action up
    ```
 
-See [`secure-sandbox-deploy/HOW-TO-RUN.md`](secure-sandbox-deploy/HOW-TO-RUN.md) and [`secure-sandbox-deploy/SECURITY-FEATURES-GUIDE.md`](secure-sandbox-deploy/SECURITY-FEATURES-GUIDE.md).
+See [`secure-sandbox-deploy/HOW-TO-RUN.md`](secure-sandbox-deploy/HOW-TO-RUN.md), [`ARChITecture.md`](ARChITecture.md), and [`secure-sandbox-deploy/SECURITY-FEATURES-GUIDE.md`](secure-sandbox-deploy/SECURITY-FEATURES-GUIDE.md).
 
 ## Security note
 

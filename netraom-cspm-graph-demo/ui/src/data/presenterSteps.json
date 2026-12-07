@@ -1,0 +1,26 @@
+[
+  {
+    "title": "Open Security posture",
+    "route": "/security",
+    "highlight": "posture-score",
+    "script": "This score comes from live finding counts for the active dataset."
+  },
+  {
+    "title": "Try What-if fixes",
+    "route": "/security",
+    "highlight": "what-if",
+    "script": "Preview fixes — the server calculates the projected score; nothing changes in AWS."
+  },
+  {
+    "title": "Switch dataset as admin",
+    "route": "/",
+    "highlight": "fixture-switch",
+    "script": "Admins type the fixture name, step-up, then the whole app refreshes."
+  },
+  {
+    "title": "Viewer read-only",
+    "route": "/findings",
+    "highlight": "",
+    "script": "Viewers still see inventory and graphs but cannot switch labs."
+  }
+]

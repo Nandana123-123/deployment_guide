@@ -36,3 +36,6 @@ $active = @{ fixture_id = "aws" }
 $manifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $OutDir "manifest.json") -Encoding utf8
 $active | ConvertTo-Json | Set-Content (Join-Path $OutDir "active_fixture.json") -Encoding utf8
 Write-Host "Wrote manifest.json and active_fixture.json"
+
+Write-Host "Building learn_pack.json for cloud Learn labs..."
+& python "$PSScriptRoot\build_learn_pack.py" --demo-root $DemoRoot

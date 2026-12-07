@@ -17,6 +17,49 @@ function nodeLabel(n: GraphNode) {
   return n.name ?? n.node_id.split("/").pop() ?? n.node_id;
 }
 
+/** Left-to-right layers when edges exist (attack-path style); else grid fallback. */
+function layoutNodes(nodes: GraphNode[], edges: GraphEdge[]) {
+  const pos = new Map<string, { x: number; y: number }>();
+  if (!edges.length || !nodes.length) {
+    return pos;
+  }
+  const ids = new Set(nodes.map((n) => n.node_id));
+  const out = new Map<string, string[]>();
+  const indeg = new Map<string, number>();
+  for (const id of ids) indeg.set(id, 0);
+  for (const e of edges) {
+    if (!ids.has(e.src_id) || !ids.has(e.dst_id)) continue;
+    out.set(e.src_id, [...(out.get(e.src_id) ?? []), e.dst_id]);
+    indeg.set(e.dst_id, (indeg.get(e.dst_id) ?? 0) + 1);
+  }
+  let layer0 = [...ids].filter((id) => (indeg.get(id) ?? 0) === 0);
+  if (!layer0.length) layer0 = [nodes[0]!.node_id];
+  const layerOf = new Map<string, number>();
+  const q = [...layer0];
+  layer0.forEach((id) => layerOf.set(id, 0));
+  while (q.length) {
+    const cur = q.shift()!;
+    const nextL = (layerOf.get(cur) ?? 0) + 1;
+    for (const dst of out.get(cur) ?? []) {
+      if (!layerOf.has(dst) || (layerOf.get(dst)! < nextL)) {
+        layerOf.set(dst, nextL);
+        q.push(dst);
+      }
+    }
+  }
+  const byLayer = new Map<number, string[]>();
+  for (const n of nodes) {
+    const L = layerOf.get(n.node_id) ?? 0;
+    byLayer.set(L, [...(byLayer.get(L) ?? []), n.node_id]);
+  }
+  for (const [layer, list] of byLayer) {
+    list.forEach((id, idx) => {
+      pos.set(id, { x: layer * 240, y: idx * 110 });
+    });
+  }
+  return pos;
+}
+
 function kindStyle(kind?: string, props?: Record<string, unknown>) {
   const pub = props?.is_public || props?.is_internet_exposed;
   if (kind === "identity") return { border: "2px solid #a78bfa", background: "#1e1b4b" };
@@ -42,15 +85,15 @@ export function GraphCanvas({
   onNodeClick?: (nodeId: string) => void;
 }) {
   const flowNodes: Node[] = useMemo(
-    () =>
-      nodes.map((n, i) => {
-        const col = i % 4;
-        const row = Math.floor(i / 4);
+    () => {
+      const positions = layoutNodes(nodes, edges);
+      return nodes.map((n, i) => {
+        const pos = positions.get(n.node_id) ?? { x: (i % 4) * 220, y: Math.floor(i / 4) * 100 };
         const hl = highlightNodeIds?.has(n.node_id) || n.node_id === centerId;
         return {
           id: n.node_id,
           data: { label: nodeLabel(n) },
-          position: { x: col * 220, y: row * 100 },
+          position: pos,
           style: {
             ...kindStyle(n.kind, n.props),
             padding: 8,
@@ -60,8 +103,9 @@ export function GraphCanvas({
             boxShadow: hl ? "0 0 0 2px #3b82f6" : undefined,
           },
         };
-      }),
-    [nodes, centerId, highlightNodeIds],
+      });
+    },
+    [nodes, edges, centerId, highlightNodeIds],
   );
 
   const flowEdges: Edge[] = useMemo(

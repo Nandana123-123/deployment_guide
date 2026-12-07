@@ -1,0 +1,306 @@
+SECURITY POSTURE PAGE - REDESIGN (TEXT VERSION)
+================================================
+
+Note: All numbers on this page are SYNTHETIC SAMPLE DATA for the demo.
+
+
+1. PAGE LAYOUT (WIREFRAME)
+--------------------------
+
++--------------------------------------------------------------------------+
+| Security posture                                  [ Export report ]      |
+| Synthetic demo data - every number here is sample data                   |
++--------------------------------------------------------------------------+
+|  LEFT COLUMN                              |  RIGHT COLUMN                |
+|                                           |                              |
+|  [ Posture score ]                        |  [ Platform security controls]|
+|  [ Score breakdown by area ]              |  [ Control heartbeat ]       |
+|  [ What-if: fix impact ]                  |  [ Identity blast radius ]   |
+|  [ Posture over time ]                    |                              |
++--------------------------------------------------------------------------+
+|  FULL WIDTH: [ Recent security activity ]                                |
++--------------------------------------------------------------------------+
+
+On small screens (under about 900 px wide), the two columns stack one
+above the other, left column first, then right column, then activity.
+
+
+2. SECTION BY SECTION
+---------------------
+
+2.1 Header
+  Title:      "Security posture"
+  Subtitle:   "Synthetic demo data - redesign preview"
+  Button:     "Export report" (preview only, not connected yet;
+              tooltip says "Preview only, not connected yet")
+
+
+2.2 Posture score (left column, top card)
+  Heading:    "Posture score"
+  Sub-text:   "updates with What-if below"
+  Shows:
+    - A ring (circle gauge) with the score in the middle
+    - Big score number (example: 24)
+    - Grade badge (example: F)
+    - Label: "Current posture", or "Projected after N fix(es)"
+      when fixes are previewed
+    - Three chips with counts:
+        Critical 188
+        High 264
+        Medium 28
+  Ring color follows the grade:
+    A, B, C (70 and above)  -> green
+    D (60 to 69)            -> amber
+    F (below 60)            -> red
+
+
+2.3 Score breakdown by area (left column)
+  Heading:    "Score breakdown by area"
+  Five rows, each with a label, a value out of 100, and a bar:
+
+    Area        Base value
+    Identity    30
+    Network     45
+    Storage     25
+    Logging     70
+    Secrets     35
+
+  Bar color:
+    70 and above  -> green
+    45 to 69      -> amber
+    below 45      -> red
+
+  Note under the card:
+    "Bars grow when you apply a fix in the What-if panel."
+
+
+2.4 What-if: fix impact (left column)
+  Heading:    "What-if: fix impact"
+  Right side of heading shows: "none applied" or "N applied, score X"
+  Each fix is a row with a severity tag, a title, points, area, and
+  a button ("Preview fix" or "Applied (undo)"):
+
+    Severity  Fix                                     Points  Area
+    --------  ----------------------------------------  ------  --------
+    Critical  Close public S3 bucket access               +12   Storage
+    Critical  Remove wildcard IAM on the API role         +10   Identity
+    High      Require MFA for the admin group              +8   Identity
+    High      Close port 22 on the security group          +6   Network
+    Medium    Rotate the origin-verify secret              +4   Secrets
+
+  Note under the card:
+    "Preview only. Nothing is changed in your account."
+
+
+2.5 Posture over time (left column, bottom card)
+  Heading:    "Posture over time"
+  Right side shows the selected day and score, e.g. "Today: score 24"
+  A row of seven bars, one per day, with the score above each bar:
+
+    Day     Score
+    -6d     14
+    -5d     17
+    -4d     16
+    -3d     19
+    -2d     21
+    -1d     22
+    Today   24
+
+  A slider under the bars selects the day. The selected bar is shown
+  at full strength; the others are faded.
+  Note: "Real data would come from one saved score per day."
+
+
+2.6 Platform security controls (right column, top card)
+  Heading:    "Platform security controls"
+  Filter buttons: [All] [NIST] [SOC2]   (All is selected by default)
+
+  Each control is a row with a status dot, a name, a short description,
+  a status badge, and framework tags.
+
+  Status badges:
+    Live      green   - working today
+    Partial   amber   - partly built
+    Planned   grey    - not built yet
+
+  The full list:
+
+  1. Password hashing (Cognito)                           [Live]
+     Passwords hashed by AWS Cognito; never stored in app code.
+     Tags: NIST IA-5 | SOC2 CC6.1
+
+  2. Login lockout & rate limits                          [Live]
+     Browser lockout after 5 failures, plus API rate limits.
+     Tags: NIST AC-7
+
+  3. Two-factor authentication (TOTP)                     [Live]
+     Optional MFA in the Cognito user pool; users enroll themselves.
+     Tags: NIST IA-2 | SOC2 CC6.1
+
+  4. CSRF tokens on writes                                [Live]
+     HMAC CSRF header required on POST, PUT, PATCH, DELETE.
+     Tags: NIST AC-3 | SOC2 CC6.1
+
+  5. Step-up for admin fixture switch                     [Live]
+     Admin switch requires a fresh re-authentication.
+     Tags: NIST IA-2 | SOC2 CC6.1
+
+  6. Honeytoken decoys                                    [Live]
+     Decoy finding IDs and usernames raise critical alerts when touched.
+     Tags: NIST SI-4 | SOC2 CC7.2
+
+  7. Continuous control health checks                     [Live]
+     Synthetic checks confirm controls still work every 5 minutes.
+     Tags: NIST AU-6 | SOC2 CC7.1
+
+  8. Session / token rotation                             [Live]
+     New tokens on login; CSRF token refreshed on each sign-in.
+     Tags: NIST AC-12 | SOC2 CC6.2
+
+  9. Parameterized data access                            [Live]
+     Cloud API reads read-only snapshots; SQL lab is SELECT-only.
+     Tags: NIST SI-10
+
+  10. XSS mitigation (CSP + React)                        [Live]
+      Strict CSP, React escaping, query parameter sanitizing.
+      Tags: NIST SI-10 | SOC2 CC6.6
+
+  11. Secrets in env / tfvars                             [Partial]
+      Some keys still live in tfvars and Lambda env. Moving them to
+      Secrets Manager is planned.
+      Tags: NIST IA-5 | SOC2 CC6.1
+
+  12. Passkey sign-in                                     [Planned]
+      Phishing-resistant sign-in for admins. Not built yet.
+      Tags: NIST IA-2(1)
+
+  Filter behavior:
+    NIST  - shows controls with a NIST tag
+    SOC2  - shows controls with a SOC2 tag
+    If nothing matches: "No controls match this filter."
+
+
+2.7 Control heartbeat (right column, middle card)
+  Heading:    "Control heartbeat"
+  Sub-text:   "last 4 hours, one cell per 5 min"
+  A row of 48 small cells, oldest on the left, newest on the right.
+    Green (faded)  = passing
+    Amber          = warning
+    Red            = failing
+  Sample pattern: mostly passing, a warning every 9th cell, one failure.
+  Hover (tooltip) on each cell shows how long ago it was, e.g.
+  "25 min ago: passing". The newest cell says "now".
+
+  Legend: Passing | Warning | Failing
+  Note: "Synthetic canary checks. A red cell means a control check
+  failed at that time."
+
+
+2.8 Identity blast radius (right column, bottom card)
+  Heading:    "Identity blast radius"
+  Sub-text:   "click an identity"
+  Four identity buttons:
+
+    Name              Type                  Risk      Reaches
+    ----------------  --------------------  --------  -------
+    viewer-user       Cognito user (viewer) Low       3
+    admin-user        Cognito user (admin)  High      41
+    api-lambda-role   IAM role (Lambda)     High      17
+    ci-deploy-role    IAM role (OIDC CI)    Critical  64
+
+  Risk colors: Low = green, High = amber, Critical = red.
+  Selected identity is outlined in purple.
+
+  Detail box (before any selection):
+    "Select an identity to see what it could reach if its
+    credentials were stolen."
+
+  Detail box after selecting, examples:
+    viewer-user: Read-only access to the active snapshot. Can reach 3
+    resources, none sensitive.
+    admin-user: Can switch datasets and read the full audit log.
+    Reaches 41 resources, including the audit table.
+    api-lambda-role: Runs the API. A wildcard policy would let it reach
+    17 resources, including snapshot storage.
+    ci-deploy-role: Deploy role with broad permissions. Stealing its
+    session could reach 64 resources. Scope it down first.
+
+
+2.9 Recent security activity (full width, bottom)
+  Heading:    "Recent security activity"
+  Sub-text:   "your account and admin events"
+  Each row: time | severity tag | event
+
+    09:42  Info     Sign-in from a known device
+    09:15  Warning  Honeytoken decoy username was requested
+    08:58  Info     Admin switched dataset to enterprise after
+                    step-up re-authentication
+    08:30  Blocked  Direct API request without the CloudFront origin
+                    header was rejected
+    08:02  Info     Control health check passed (12 of 12)
+
+  Severity tags:
+    Info     blue
+    Warning  amber
+    Blocked  red
+
+
+3. SCORE RULES (HOW THE NUMBERS WORK)
+-------------------------------------
+
+Base score ............ 24
+Applied fix points .... sum of the points for every fix turned on
+Score ................. base + applied fix points, capped at 100
+
+Example: base 24 + S3 fix (12) + IAM fix (10) = 46
+
+Grade from score:
+  90 and above ....... A
+  80 to 89 ........... B
+  70 to 79 ........... C
+  60 to 69 ........... D
+  below 60 ........... F
+
+Area bonus: each applied fix adds (points x 2) to its own area,
+capped at 100 for that area.
+
+Reference values:
+  No fixes applied      -> score 24, grade F
+  All five fixes applied -> score 64 (24 + 40), grade D
+
+
+4. BEHAVIOR RULES
+-----------------
+
+- Fix preview changes only what is on screen. It never changes AWS.
+- Day slider changes only the day shown. It does not change the score.
+- Filters only hide or show controls. They do not change any status.
+- Clicking an identity only shows its detail text.
+- Only one identity can be selected at a time.
+- The Export button is preview only and does nothing yet.
+
+
+5. FOR REAL USE (WHEN PORTING TO YOUR APP)
+------------------------------------------
+
+- Calculate the score on the server (for example POST /security/simulate)
+  so the number cannot be changed in the browser.
+- Load the control list and status from one config file, so Live,
+  Partial, and Planned are never hard-coded in several places.
+- Load the daily scores from DynamoDB, one row per day.
+- Load the heartbeat results from the canary Lambda's DynamoDB records.
+- Count identity reach from the existing attack-path graph, and store
+  the count with the snapshot.
+- Keep all data synthetic. Do not show real account IDs, ARNs, or
+  tokens on this page.
+
+
+6. CHECKLIST BEFORE THE DEMO
+----------------------------
+
+[ ] Every control marked Live really works when you test it
+[ ] Partial and Planned items are labeled honestly
+[ ] Fix preview updates the score as expected
+[ ] Day slider and filters work
+[ ] Identity detail text matches the synthetic data
+[ ] Page looks correct on a laptop screen and a phone-width screen

@@ -48,5 +48,11 @@ output "security_features" {
     s3_access_logging       = var.enable_s3_access_logging
     alarm_email             = local.alarm_email
     synthetic_data_only     = true
+    security_events_table   = true
+    security_dashboard_api  = true
   }
+}
+
+output "security_events_table" {
+  value = aws_dynamodb_table.security_events.name
 }

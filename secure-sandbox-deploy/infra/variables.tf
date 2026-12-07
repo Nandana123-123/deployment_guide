@@ -110,3 +110,9 @@ variable "log_retention_days" {
   type    = number
   default = 14
 }
+
+variable "enable_cognito_advanced_security" {
+  type        = bool
+  default     = false
+  description = "Cognito Advanced Security (AUDIT): risky login detection; optional extra cost."
+}
